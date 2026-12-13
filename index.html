@@ -5,7 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="中藥配伍" />
   <meta name="theme-color" content="#EAE5D9" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23EAE5D9'/%3E%3Ctext x='90' y='122' font-size='104' text-anchor='middle'%3E%F0%9F%8C%BF%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23EAE5D9'/%3E%3Ctext x='90' y='122' font-size='104' text-anchor='middle'%3E%F0%9F%8C%BF%3C/text%3E%3C/svg%3E" />
   <title>中藥配伍大作戰 (TCM Match & Pair)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -1898,13 +1901,18 @@
     // =========================================================================
     function registerOfflineSupport() {
       try {
+        const iconSvgUrl = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23EAE5D9'/%3E%3Ctext x='256' y='345' font-size='296' text-anchor='middle'%3E%F0%9F%8C%BF%3C/text%3E%3C/svg%3E";
         const manifestData = {
           name: "中藥配伍大作戰 (TCM Match & Pair)",
           short_name: "中藥配伍",
           start_url: "./",
           display: "standalone",
           background_color: "#F4F1EA",
-          theme_color: "#EAE5D9"
+          theme_color: "#EAE5D9",
+          icons: [
+            { src: iconSvgUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+            { src: iconSvgUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+          ]
         };
         const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: "application/manifest+json" });
         const link = document.createElement("link");
@@ -1912,26 +1920,36 @@
         link.href = URL.createObjectURL(manifestBlob);
         document.head.appendChild(link);
 
-        if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+        if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
           const swCode = `
-            const CACHE = 'tcm-match-pair-v1';
-            self.addEventListener('install', e => {
-              e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'https://cdn.tailwindcss.com'])));
+            const CACHE_NAME = 'tcm-match-pair-v1';
+            self.addEventListener('install', (e) => {
               self.skipWaiting();
             });
-            self.addEventListener('fetch', e => {
-              e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(res => {
-                const copy = res.clone();
-                caches.open(CACHE).then(c => c.put(e.request, copy));
-                return res;
-              }).catch(() => caches.match('./'))));
+            self.addEventListener('activate', (e) => {
+              e.waitUntil(self.clients.claim());
+            });
+            self.addEventListener('fetch', (e) => {
+              if (e.request.method !== 'GET') return;
+              e.respondWith(
+                caches.open(CACHE_NAME).then((cache) =>
+                  fetch(e.request)
+                    .then((res) => {
+                      if (res && res.status === 200) {
+                        cache.put(e.request, res.clone());
+                      }
+                      return res;
+                    })
+                    .catch(() => cache.match(e.request))
+                )
+              );
             });
           `;
           const swBlob = new Blob([swCode], { type: "application/javascript" });
           navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
         }
       } catch (e) {
-        // 忽略沙盒環境安全限制
+        // 忽略受限環境之 manifest / serviceWorker 例外
       }
     }
 
@@ -1945,7 +1963,7 @@
           openSettingsModal();
         }
       } catch (e) {
-        // 忽略受限環境之 localStorage 例外
+        // 忽略無痕模式或受限環境之 localStorage 權限例外
       }
     }
 
