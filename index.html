@@ -50,15 +50,10 @@
 </head>
 <body class="flex flex-col h-[100dvh] w-full max-w-md mx-auto bg-[#F4F1EA] relative">
 
-  <!-- 1. 頂部精簡狀態列（平均分布不偏右，動態顯示目前順/逆進行方向與「下位」即將出牌者） -->
+  <!-- 1. 頂部精簡狀態列（靠左清晰顯示目前順/逆進行順序與牌數，不再截斷） -->
   <header class="shrink-0 px-2.5 pt-2 pb-1.5 flex items-center justify-between gap-1.5 bg-[#EAE5D9]/90 border-b border-[#DEDAD0]">
-    <div class="flex items-center gap-1 text-[11px] font-bold shrink-0">
-      <span id="deckCountBadge" class="bg-white px-2 py-1 rounded-lg border border-[#DEDAD0] text-[#44403C] shadow-2xs">庫 108</span>
-      <span id="dirBadge" class="bg-white px-2 py-1 rounded-lg border border-[#DEDAD0] text-[#57534E] font-extrabold shadow-2xs">順➔</span>
-    </div>
-
-    <!-- 動態順序與下位出牌者指示列（居中平均展開） -->
-    <div id="turnOrderStrip" class="flex-1 flex items-center justify-center gap-0.5 text-[10px] font-bold overflow-hidden"></div>
+    <!-- 動態順序與牌數指示列（靠左對齊，直接顯示 你:10 ➔ 劉:8 ➔ 張:3） -->
+    <div id="turnOrderStrip" class="flex-1 flex items-center justify-start gap-1 text-[11px] font-bold overflow-x-auto no-scrollbar"></div>
 
     <!-- 右上工具鍵：🔗 七情藥對、📖 神農本草經圖鑑、⚙️ 設定與規則 -->
     <div class="flex items-center gap-1 shrink-0">
@@ -104,8 +99,8 @@
       </div>
     </div>
 
-    <!-- 三欄響應式手牌格線 -->
-    <div id="playerHandGrid" class="flex-1 min-h-0 overflow-y-auto card-scroll grid grid-cols-3 gap-1.5 content-start pb-2 pr-0.5"></div>
+    <!-- 三欄響應式手牌格線（頂部留 pt-1.5 空間，避免第一排選取黑框被上方裁切） -->
+    <div id="playerHandGrid" class="flex-1 min-h-0 overflow-y-auto card-scroll grid grid-cols-3 gap-1.5 content-start pt-1.5 pb-2 pr-0.5"></div>
 
     <!-- 七情配伍功效記憶條（本草米白/琥珀主題色，出牌同時加深功效記憶） -->
     <div id="pairEffectBanner" class="shrink-0 mt-1 px-2.5 py-1.5 rounded-xl bg-white/95 border border-[#DEDAD0] text-[11px] text-[#78716C] leading-snug flex items-center justify-between gap-1.5 shadow-2xs">
@@ -712,8 +707,21 @@
 
     function canPlayPairCards(cardA, cardB) {
       if (!cardA || !cardB || cardA.id === cardB.id) return false;
-      if (state.penaltyCount > 0) return false;
-      if (!getComboRelation(cardA, cardB)) return false;
+      const rel = getComboRelation(cardA, cardB);
+      if (!rel) return false;
+
+      // 罰抽反制階段：若兩張皆為對應的十八反/十九畏或解毒重劑（如雙炮附子反半夏/南星），允許連出同時反彈並迴轉
+      if (state.penaltyCount > 0) {
+        const topEntry = state.discard[state.discard.length - 1];
+        const topCard = topEntry ? topEntry.card : null;
+        if (!topCard) return false;
+        const actA = getCounterAction(cardA.name, topCard.name);
+        const actB = getCounterAction(cardB.name, topCard.name);
+        return Boolean(actA && actB);
+      }
+
+      // 同藥重劑（如兩張桃仁）：只要任一張可單出，或手上持有同藥兩張重劑即可連出
+      if (rel.isDuplicate) return true;
       return canPlaySingleCard(cardA) || canPlaySingleCard(cardB);
     }
 
@@ -894,17 +902,20 @@
         const blockedAmount = state.penaltyCount;
         state.penaltyCount = 0;
         state.penaltyKind = null;
+        const extraReversal = (rel && rel.isDuplicate);
+        if (extraReversal) state.direction *= -1;
+        const revTag = extraReversal ? "，並觸發同藥重劑【藥量過峻(迴轉)】" : "";
         if (counterInfo.mode === "rebound") {
           const attackerIdx = getPrevPlayerIndex();
           const attacker = state.players[attackerIdx];
           const rebounded = drawFromDeck(blockedAmount);
           attacker.hand.push(...rebounded);
-          note = `💥 ${counterInfo.label}！犯配伍禁忌將 +${blockedAmount} 張罰抽直接反彈給【${attacker.name}】！`;
+          note = `💥 ${counterInfo.label}！犯配伍禁忌將 +${blockedAmount} 張罰抽直接反彈給【${attacker.name}】${revTag}！`;
           if (!player.isAI || attackerIdx === 0) {
             showToast(note);
           }
         } else {
-          note = `🛡️ 發動【${counterInfo.label}】成功取消 +${blockedAmount} 張罰抽！`;
+          note = `🛡️ 發動【${counterInfo.label}】成功取消 +${blockedAmount} 張罰抽${revTag}！`;
           if (!player.isAI) showToast(note);
         }
       } else if (wasPenaltyActive) {
@@ -1328,20 +1339,10 @@
     }
 
     function renderTopBar() {
-      const deckBadge = document.getElementById("deckCountBadge");
-      const dirBadge = document.getElementById("dirBadge");
       const orderStrip = document.getElementById("turnOrderStrip");
       const turnPill = document.getElementById("turnStatePill");
 
-      if (deckBadge) deckBadge.textContent = `庫 ${state.deck.length}`;
-      if (dirBadge) {
-        dirBadge.textContent = state.direction === 1 ? "順➔" : "逆➔";
-        dirBadge.className = state.direction === 1
-          ? "bg-white px-2 py-1 rounded-lg border border-[#DEDAD0] text-[#57534E] font-extrabold shadow-2xs"
-          : "bg-purple-100 px-2 py-1 rounded-lg border border-purple-300 text-purple-900 font-extrabold shadow-2xs";
-      }
-
-      // 依目前順/逆進行方向動態排列：目前出牌者 ➔ 下位出牌者 ➔ 再下一位
+      // 靠左清晰顯示目前進行次序與剩餘牌數：目前出牌者 ➔ 下一位 ➔ 再下一位
       if (orderStrip && state.players.length === 3) {
         const curIdx = state.turnIndex;
         const nextIdx = getNextPlayerIndex(1);
@@ -1353,19 +1354,18 @@
         ];
         orderStrip.innerHTML = seq.map((item, i) => {
           const isHuman = item.p.id === "human";
-          let pillClass = "px-1.5 py-0.5 rounded-md border truncate ";
-          let label = `${item.p.short}:${item.p.hand.length}`;
+          let pillClass = "px-2 py-0.5 rounded-lg border shrink-0 ";
+          const label = `${item.p.short}:${item.p.hand.length}`;
           if (item.role === "cur") {
             pillClass += isHuman
               ? "bg-amber-300 border-amber-500 text-[#1C1917] font-black"
               : "bg-stone-800 border-stone-900 text-white font-black";
           } else if (item.role === "next") {
             pillClass += "bg-emerald-100 border-emerald-400 text-emerald-950 font-black";
-            label = `下位 ${item.p.short}:${item.p.hand.length}`;
           } else {
             pillClass += "bg-white border-[#DEDAD0] text-[#57534E]";
           }
-          const arrow = i < 2 ? `<span class="text-[#78716C] font-black">➔</span>` : "";
+          const arrow = i < 2 ? `<span class="text-[#78716C] font-black shrink-0">➔</span>` : "";
           return `<span class="${pillClass}">${label}</span>${arrow}`;
         }).join("");
       }
@@ -1494,16 +1494,16 @@
             hintPill = `<span class="text-[8px] font-black px-1 py-0.2 rounded ${meta.tagBg}">${meta.shortPrefix}${comboInfo.partner.name}</span>`;
           }
         }
-
-        const isPairedHighlight = Boolean(firstSelected && !isSelected && getComboRelation(firstSelected, c));
-        // 點選時直接變為純粹的黑色粗外框（不出現雙層夾層框）
-        const borderClass = isSelected
+        const isPairedHighlight = Boolean(firstSelected && !isSelected && canPlayPairCards(firstSelected, c));
+        // 僅在「可出牌」或「可連出」被選取時顯示黑色粗框；若該張牌目前無法接牌，保持淡色半透明與原彩框，但仍可點擊查看下方功效描述
+        const showActiveBlackBorder = isSelected && (playable || state.selectedIds.length === 2);
+        const borderClass = showActiveBlackBorder
           ? "border-[3px] border-[#1C1917] -translate-y-1 shadow-md "
           : `border-2 ${st.border} shadow-2xs `;
         let cardFrame = `rounded-xl bg-white ${borderClass} flex flex-col justify-between overflow-hidden cursor-pointer transition min-h-[84px] `;
         if (isPairedHighlight) {
           cardFrame += "ring-2 ring-amber-400 combo-hint-glow ";
-        } else if (!playable && isMyTurn && !isSelected) {
+        } else if (!playable && isMyTurn) {
           cardFrame += "opacity-55 ";
         }
 
@@ -1625,13 +1625,24 @@
       } else if (state.selectedIds.length === 2 && primaryCard && partnerCard) {
         playBtn.disabled = false;
         const rel = getComboRelation(primaryCard, partnerCard);
-        playBtn.className = "flex-1 h-11 rounded-2xl font-black text-xs px-3 flex items-center justify-center bg-amber-600 text-white shadow-md active:scale-95 transition";
-        if (rel && rel.isDuplicate) {
-          const extra = primaryCard.special === "dushen" ? "＋獨參+4" : "";
-          playBtn.textContent = `⚡ 連出重劑【${primaryCard.name}】（藥量過峻迴轉${extra}）`;
-        } else if (rel) {
-          const meta = SEVEN_EMOTION_META[rel.type];
-          playBtn.textContent = `✨ 連出【${primaryCard.name}＋${partnerCard.name}】（${rel.type}·${meta.effectLabel}）`;
+        if (state.penaltyCount > 0 && topCard) {
+          const act = getCounterAction(primaryCard.name, topCard.name);
+          if (act && act.mode === "rebound") {
+            playBtn.className = "flex-1 h-11 rounded-2xl font-black text-xs px-3 flex items-center justify-center bg-rose-700 text-white shadow-md active:scale-95 transition";
+            playBtn.textContent = `💥 連出重劑【${primaryCard.name}】反彈上家＋迴轉！`;
+          } else if (act) {
+            playBtn.className = "flex-1 h-11 rounded-2xl font-black text-xs px-3 flex items-center justify-center bg-emerald-700 text-white shadow-md active:scale-95 transition";
+            playBtn.textContent = `🛡️ 連出重劑【${primaryCard.name}】取消罰抽＋迴轉！`;
+          }
+        } else {
+          playBtn.className = "flex-1 h-11 rounded-2xl font-black text-xs px-3 flex items-center justify-center bg-amber-600 text-white shadow-md active:scale-95 transition";
+          if (rel && rel.isDuplicate) {
+            const extra = primaryCard.special === "dushen" ? "＋獨參+4" : "";
+            playBtn.textContent = `⚡ 連出重劑【${primaryCard.name}】（藥量過峻迴轉${extra}）`;
+          } else if (rel) {
+            const meta = SEVEN_EMOTION_META[rel.type];
+            playBtn.textContent = `✨ 連出【${primaryCard.name}＋${partnerCard.name}】（${rel.type}·${meta.effectLabel}）`;
+          }
         }
       }
     }
