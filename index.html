@@ -53,112 +53,85 @@
 </head>
 <body class="flex flex-col h-[100dvh] w-full max-w-md mx-auto bg-[#F4F1EA] relative">
 
-  <!-- 1. 頂部精簡狀態列（靠左清晰顯示目前順/逆進行順序與牌數，不再截斷） -->
+  <!-- 1. 頂部精簡狀態列（靠左清晰顯示目前順/逆進行順序與牌數） -->
   <header class="shrink-0 px-2.5 pt-2 pb-1.5 flex items-center justify-between gap-1.5 bg-[#EAE5D9]/90 border-b border-[#DEDAD0]">
-    <!-- 動態順序與牌數指示列（靠左對齊，直接顯示 你:10 ➔ 劉:8 ➔ 張:3） -->
     <div id="turnOrderStrip" class="flex-1 flex items-center justify-start gap-1 text-[11px] font-bold overflow-x-auto no-scrollbar"></div>
-
-    <!-- 右上工具鍵：🔗 七情藥對、📖 神農本草經圖鑑、⚙️ 設定與規則 -->
     <div class="flex items-center gap-1 shrink-0">
       <button onclick="openPairsModal()" title="七情配伍藥對表" class="w-7 h-7 rounded-lg bg-amber-100 border border-amber-300 text-amber-950 text-xs font-extrabold flex items-center justify-center active:scale-95 transition shadow-2xs">🔗</button>
       <button onclick="openAtlasModal()" title="神農本草經圖鑑" class="w-7 h-7 rounded-lg bg-sky-100 border border-sky-300 text-sky-950 text-xs font-extrabold flex items-center justify-center active:scale-95 transition shadow-2xs">📖</button>
-      <button onclick="openSettingsModal()" title="設定與完整規則" class="w-7 h-7 rounded-lg bg-white border border-[#DEDAD0] text-[#44403C] text-xs font-bold flex items-center justify-center active:scale-95 transition shadow-2xs">⚙️</button>
+      <button onclick="openRulesModal()" title="玩法與中醫基礎理論說明" class="w-7 h-7 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-950 text-xs font-extrabold flex items-center justify-center active:scale-95 transition shadow-2xs">❓</button>
+      <button onclick="openSettingsModal()" title="遊戲設定" class="w-7 h-7 rounded-lg bg-white border border-[#DEDAD0] text-[#44403C] text-xs font-bold flex items-center justify-center active:scale-95 transition shadow-2xs">⚙️</button>
     </div>
   </header>
 
-  <!-- 2. 中央牌桌區（主牌大卡佔滿全寬，點擊現牌大卡可上下瀏覽出牌歷程大卡） -->
-  <section class="shrink-0 px-3 pt-2 pb-1.5">
-    <!-- 動態規則與罰抽狀態提示條 -->
-    <div id="tableRuleBanner" class="hidden mb-1.5 px-2.5 py-1 rounded-lg text-center text-[11px] font-extrabold border"></div>
-
-    <!-- 桌面現牌大卡佔滿 100% 寬度（放大主牌閱讀空間） -->
+  <!-- 2. 中央主牌區與進程狀態列 -->
+  <main class="shrink-0 px-2.5 pt-1.5 pb-1">
+    <div id="tableRuleBanner" class="hidden"></div>
     <div id="discardCardWrapper" class="flex items-stretch justify-center min-h-[148px]">
-      <div id="discardCardBox" onclick="openDiscardHistoryModal()" title="點擊查看出牌歷程大卡"
-           class="w-full rounded-2xl bg-white border-2 border-[#DEDAD0] shadow-sm flex flex-col justify-between overflow-hidden cursor-pointer active:scale-[0.99] transition relative"></div>
+      <div id="discardCardBox" onclick="openDiscardHistoryModal()" class="w-full rounded-2xl bg-white border-2 border-stone-300 shadow-sm"></div>
     </div>
 
-    <!-- 可點擊查看文字進程的「中間進程狀態列」 -->
-    <div onclick="openLogModal()" class="mt-2 bg-white/90 border border-[#DEDAD0] rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 cursor-pointer active:bg-stone-100 transition shadow-2xs">
+    <!-- 單行進程提示列（點選可開完整紀錄） -->
+    <div onclick="openLogModal()" class="mt-1.5 px-2.5 py-1.5 rounded-xl bg-white/95 border border-[#DEDAD0] flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] transition shadow-2xs">
       <div id="statusFeedText" class="text-[11px] font-bold text-[#44403C] truncate flex-1">正在洗牌發牌...</div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <span class="text-[10px] font-extrabold text-amber-900 bg-amber-100/80 border border-amber-300 px-1.5 py-0.5 rounded-md">📜紀錄</span>
+        <span class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] font-extrabold text-amber-900">📜紀錄</span>
         <span id="turnStatePill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 border border-emerald-300">你的回合</span>
       </div>
     </div>
-  </section>
-
-  <!-- 3. 玩家手牌區 -->
-  <main class="flex-1 min-h-0 flex flex-col px-3 pt-1 pb-2">
-    <div class="shrink-0 flex items-center justify-between gap-1 mb-1.5">
-      <div class="flex items-center gap-1">
-        <span id="handHeaderTitle" class="text-xs font-black text-[#1C1917]">手牌 (12)</span>
-        <span id="pairReadyBadge" class="text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.5 rounded-full">0組可連</span>
-      </div>
-      <div class="flex items-center gap-1">
-        <button onclick="sortHandBy('qi')" class="px-1.5 py-1 rounded-md bg-white border border-[#DEDAD0] text-[10px] font-bold text-[#44403C] active:bg-stone-100">依四氣</button>
-        <button onclick="sortHandBy('meridian')" class="px-1.5 py-1 rounded-md bg-white border border-[#DEDAD0] text-[10px] font-bold text-[#44403C] active:bg-stone-100">依經絡</button>
-        <button onclick="sortHandBy('combo')" class="px-1.5 py-1 rounded-md bg-white border border-[#DEDAD0] text-[10px] font-bold text-[#44403C] active:bg-stone-100">依藥對</button>
-        <button id="toggleHintBtn" onclick="toggleHintNow()" class="px-1.5 py-1 rounded-md bg-amber-50 border border-amber-300 text-[10px] font-extrabold text-amber-900 active:scale-95">💡提示</button>
-      </div>
-    </div>
-
-    <!-- 三欄響應式手牌格線（頂部留 pt-1.5 空間，避免第一排選取黑框被上方裁切） -->
-    <div id="playerHandGrid" class="flex-1 min-h-0 overflow-y-auto card-scroll grid grid-cols-3 gap-1.5 content-start pt-1.5 pb-2 pr-0.5"></div>
-
-    <!-- 七情配伍功效記憶條（本草米白/琥珀主題色，出牌同時加深功效記憶） -->
-    <div id="pairEffectBanner" class="shrink-0 mt-1 px-2.5 py-1.5 rounded-xl bg-white/95 border border-[#DEDAD0] text-[11px] text-[#78716C] leading-snug flex items-center justify-between gap-1.5 shadow-2xs">
-      <span id="pairEffectText" class="truncate font-bold">💡 相須(+1牌) · 相使(免費棄1張) · 相畏相殺(跳過/解毒)</span>
-      <span id="pairEffectTag" class="hidden shrink-0 text-[9px] font-black px-1.5 py-0.5 rounded"></span>
-    </div>
   </main>
 
-  <!-- 4. 底部操作列 -->
-  <footer class="shrink-0 px-3 pt-1.5 pb-3 bg-[#EAE5D9]/95 border-t border-[#DEDAD0] flex items-center gap-2">
-    <button id="playActionBtn" onclick="onPlaySelectedClick()" disabled
-            class="flex-1 h-11 rounded-2xl font-black text-xs px-3 flex items-center justify-center bg-[#D6D3CD] text-white transition">
+  <!-- 3. 玩家手牌工具列與卡牌網格區 -->
+  <section class="flex-1 flex flex-col min-h-0 px-2.5 pt-1 pb-1">
+    <div class="shrink-0 flex items-center justify-between gap-1 mb-1">
+      <div class="flex items-center gap-1.5">
+        <span id="handHeaderTitle" class="text-xs font-black text-[#1C1917]">手牌 (12)</span>
+        <span id="pairReadyBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-950">0組可連</span>
+      </div>
+      <div class="flex items-center gap-1">
+        <button onclick="sortHandBy('qi')" class="px-1.5 py-1 rounded-md bg-white border border-[#DEDAD0] text-[10px] font-bold text-[#44403C] active:scale-95">依四氣</button>
+        <button onclick="sortHandBy('meridian')" class="px-1.5 py-1 rounded-md bg-white border border-[#DEDAD0] text-[10px] font-bold text-[#44403C] active:scale-95">依經絡</button>
+        <button onclick="sortHandBy('combo')" class="px-1.5 py-1 rounded-md bg-white border border-[#DEDAD0] text-[10px] font-bold text-[#44403C] active:scale-95">依藥對</button>
+        <button id="toggleHintBtn" onclick="toggleHintNow()" class="px-1.5 py-1 rounded-md bg-amber-100 border border-amber-400 text-[10px] font-extrabold text-amber-950 active:scale-95">💡提示</button>
+      </div>
+    </div>
+
+    <div id="playerHandGrid" class="flex-1 overflow-y-auto card-scroll pt-1.5 pb-1 grid grid-cols-3 gap-1.5 content-start"></div>
+
+    <!-- 本草米白／暖琥珀功效記憶橫條 -->
+    <div id="pairEffectBanner" class="shrink-0 mt-1 px-2.5 py-1.5 rounded-xl bg-white/95 border border-[#DEDAD0] text-[11px] text-[#78716C] leading-snug flex items-center justify-between gap-1.5 shadow-2xs">
+      <span id="pairEffectText" class="truncate">💡 相須(+1牌) · 相使(免費棄1張) · 相畏相殺(跳過/解毒)</span>
+      <span id="pairEffectTag" class="hidden"></span>
+    </div>
+  </section>
+
+  <!-- 4. 底部出牌與摸牌操作列 -->
+  <footer class="shrink-0 px-2.5 pt-1 pb-2.5 flex items-center gap-2 bg-[#EAE5D9]/80 border-t border-[#DEDAD0]">
+    <button id="playActionBtn" onclick="onPlaySelectedClick()" disabled class="flex-1 h-11 rounded-2xl font-black text-xs px-3 flex items-center justify-center bg-[#D6D3CD] text-white transition">
       請點選同四氣或同十二經絡手牌
     </button>
-    <button id="footerDrawBtn" onclick="onPlayerDrawClick()"
-            class="h-11 px-3.5 rounded-2xl bg-white border border-[#D6D3CD] text-[#1C1917] font-black text-xs shadow-2xs active:scale-95 transition shrink-0">
+    <button id="footerDrawBtn" onclick="onPlayerDrawClick()" class="h-11 px-3.5 rounded-2xl bg-white border border-[#D6D3CD] text-[#1C1917] font-black text-xs shadow-2xs active:scale-95 transition shrink-0">
       摸牌
     </button>
   </footer>
 
-  <!-- 浮動 Toast 提示 -->
-  <div id="toastBox" class="pointer-events-none fixed top-14 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-xl bg-[#1C1917]/95 text-white text-xs font-bold shadow-lg opacity-0 transition-opacity duration-200 max-w-[90%] text-center"></div>
+  <!-- Toast 輕量提示浮標 -->
+  <div id="toastBox" class="pointer-events-none fixed top-12 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-full bg-[#1C1917]/95 text-white text-xs font-extrabold shadow-lg opacity-0 transition-opacity duration-200 max-w-[90vw] text-center"></div>
 
-  <!-- 彈窗 A：引經萬能指定（粗字五行/相火組，小字表裡經絡說明） -->
-  <div id="meridianModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="w-full max-w-sm rounded-3xl bg-[#F4F1EA] border border-[#DEDAD0] p-4 shadow-2xl">
+  <!-- 彈窗 A：【引經萬能】選擇下家本回合必須出的五行歸經組 -->
+  <div id="meridianModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
+    <div class="w-full max-w-xs rounded-3xl bg-[#F4F1EA] border border-[#DEDAD0] p-4 shadow-2xl">
       <div class="text-center mb-3">
-        <div class="text-sm font-black text-[#1C1917]">🧭 引經萬能：指定下一家五行歸經組</div>
-        <div class="text-[11px] text-[#57534E] mt-0.5">僅限<strong>下一位玩家本回合</strong>有效（出完或摸牌後即恢復正常接牌）</div>
+        <div class="text-sm font-black text-indigo-950">🧭 【引經萬能】指定下家本回合歸經</div>
+        <div class="text-[11px] text-[#57534E] mt-0.5">僅限下一位玩家本回合必須出該組臟腑表裡經絡</div>
       </div>
-      <div class="grid grid-cols-2 gap-2 text-xs font-extrabold">
-        <button onclick="confirmMeridianGroup('肺大腸')" class="p-3 rounded-2xl bg-white border border-[#DEDAD0] text-[#1C1917] hover:bg-stone-100 active:scale-95 flex flex-col items-center">
-          <span class="text-sm font-black">金組</span>
-          <span class="text-[10px] text-[#78716C] font-normal mt-0.5">肺經或大腸經皆可</span>
-        </button>
-        <button onclick="confirmMeridianGroup('脾胃')" class="p-3 rounded-2xl bg-white border border-[#DEDAD0] text-[#1C1917] hover:bg-stone-100 active:scale-95 flex flex-col items-center">
-          <span class="text-sm font-black">土組</span>
-          <span class="text-[10px] text-[#78716C] font-normal mt-0.5">脾經或胃經皆可</span>
-        </button>
-        <button onclick="confirmMeridianGroup('心小腸')" class="p-3 rounded-2xl bg-white border border-[#DEDAD0] text-[#1C1917] hover:bg-stone-100 active:scale-95 flex flex-col items-center">
-          <span class="text-sm font-black">火組</span>
-          <span class="text-[10px] text-[#78716C] font-normal mt-0.5">心經或小腸經皆可</span>
-        </button>
-        <button onclick="confirmMeridianGroup('肝膽')" class="p-3 rounded-2xl bg-white border border-[#DEDAD0] text-[#1C1917] hover:bg-stone-100 active:scale-95 flex flex-col items-center">
-          <span class="text-sm font-black">木組</span>
-          <span class="text-[10px] text-[#78716C] font-normal mt-0.5">肝經或膽經皆可</span>
-        </button>
-        <button onclick="confirmMeridianGroup('腎膀胱')" class="p-3 rounded-2xl bg-white border border-[#DEDAD0] text-[#1C1917] hover:bg-stone-100 active:scale-95 flex flex-col items-center">
-          <span class="text-sm font-black">水組</span>
-          <span class="text-[10px] text-[#78716C] font-normal mt-0.5">腎經或膀胱經皆可</span>
-        </button>
-        <button onclick="confirmMeridianGroup('心包三焦')" class="p-3 rounded-2xl bg-white border border-[#DEDAD0] text-[#1C1917] hover:bg-stone-100 active:scale-95 flex flex-col items-center">
-          <span class="text-sm font-black">相火組</span>
-          <span class="text-[10px] text-[#78716C] font-normal mt-0.5">心包經或三焦經皆可</span>
-        </button>
+      <div class="grid grid-cols-2 gap-2 text-xs font-black">
+        <button onclick="confirmMeridianGroup('肺大腸')" class="p-2.5 rounded-xl bg-white border border-[#DEDAD0] hover:border-indigo-400 active:scale-95">金組（肺／大腸）</button>
+        <button onclick="confirmMeridianGroup('脾胃')" class="p-2.5 rounded-xl bg-white border border-[#DEDAD0] hover:border-indigo-400 active:scale-95">土組（脾／胃）</button>
+        <button onclick="confirmMeridianGroup('心小腸')" class="p-2.5 rounded-xl bg-white border border-[#DEDAD0] hover:border-indigo-400 active:scale-95">火組（心／小腸）</button>
+        <button onclick="confirmMeridianGroup('肝膽')" class="p-2.5 rounded-xl bg-white border border-[#DEDAD0] hover:border-indigo-400 active:scale-95">木組（肝／膽）</button>
+        <button onclick="confirmMeridianGroup('腎膀胱')" class="p-2.5 rounded-xl bg-white border border-[#DEDAD0] hover:border-indigo-400 active:scale-95">水組（腎／膀胱）</button>
+        <button onclick="confirmMeridianGroup('心包三焦')" class="p-2.5 rounded-xl bg-white border border-[#DEDAD0] hover:border-indigo-400 active:scale-95">相火（心包／三焦）</button>
       </div>
     </div>
   </div>
@@ -219,7 +192,7 @@
              class="w-full px-3 py-2 rounded-xl bg-white border border-[#DEDAD0] text-xs mb-2 focus:outline-none focus:border-sky-500" />
       <div class="flex items-center gap-1 mb-2 overflow-x-auto no-scrollbar shrink-0">
         <button onclick="setAtlasQiFilter('ALL')" data-atlas-qi="ALL" class="atlas-filter-btn px-2.5 py-1 rounded-lg bg-[#1C1917] text-white text-[10px] font-extrabold shrink-0">全部</button>
-        <button onclick="setAtlasQiFilter('寒')" data-atlas-qi="寒" class="atlas-filter-btn px-2.5 py-1 rounded-lg bg-white border border-[#DEDAD0] text-[#44403C] text-[10px] font-extrabold shrink-0">寒/微寒</button>
+        <button onclick="setAtlasQiFilter('寒')" data-atlas-qi="寒" class="atlas-filter-btn px-2.5 py-1 rounded-lg bg-white border border-[#DEDAD0] text-[#44403C] text-[10px] font-extrabold shrink-0">寒/微寒/大寒</button>
         <button onclick="setAtlasQiFilter('涼')" data-atlas-qi="涼" class="atlas-filter-btn px-2.5 py-1 rounded-lg bg-white border border-[#DEDAD0] text-[#44403C] text-[10px] font-extrabold shrink-0">涼</button>
         <button onclick="setAtlasQiFilter('平')" data-atlas-qi="平" class="atlas-filter-btn px-2.5 py-1 rounded-lg bg-white border border-[#DEDAD0] text-[#44403C] text-[10px] font-extrabold shrink-0">平</button>
         <button onclick="setAtlasQiFilter('溫')" data-atlas-qi="溫" class="atlas-filter-btn px-2.5 py-1 rounded-lg bg-white border border-[#DEDAD0] text-[#44403C] text-[10px] font-extrabold shrink-0">溫/微溫</button>
@@ -240,11 +213,11 @@
     </div>
   </div>
 
-  <!-- 彈窗 G：⚙️ 設定與新手完整規則說明（初次遊玩自動彈出一次） -->
+  <!-- 彈窗 G：⚙️ 遊戲設定 -->
   <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3">
-    <div class="w-full max-w-md rounded-3xl bg-[#F4F1EA] border border-[#DEDAD0] p-4 shadow-2xl flex flex-col h-[86dvh]">
+    <div class="w-full max-w-md rounded-3xl bg-[#F4F1EA] border border-[#DEDAD0] p-4 shadow-2xl flex flex-col max-h-[84dvh]">
       <div class="flex items-center justify-between mb-2">
-        <div class="text-sm font-black text-[#1C1917]">⚙️ 遊戲設定與新手完整規則</div>
+        <div class="text-sm font-black text-[#1C1917]">⚙️ 遊戲設定</div>
         <button onclick="closeSettingsModal()" class="px-3 py-1.5 rounded-xl bg-white border border-[#DEDAD0] text-xs font-extrabold text-[#1C1917]">關閉</button>
       </div>
 
@@ -288,16 +261,25 @@
         <button onclick="restartGameFromSettings()" class="w-full py-2.5 rounded-2xl bg-[#1C1917] text-white font-black text-xs shadow-sm active:scale-95 transition">
           🔄 套用設定並重新發牌開局
         </button>
+      </div>
+    </div>
+  </div>
 
-        <!-- 白話簡明新手完整規則（符合中醫基礎理論） -->
+  <!-- 彈窗 G2：❓ 完整玩法與中醫基礎理論說明（初次遊玩直接彈出，不被設定擋住） -->
+  <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3">
+    <div class="w-full max-w-md rounded-3xl bg-[#F4F1EA] border border-[#DEDAD0] p-4 shadow-2xl flex flex-col h-[84dvh]">
+      <div class="flex items-center justify-between mb-2">
+        <div class="text-sm font-black text-[#1C1917]">📜 完整玩法與中醫基礎理論說明</div>
+        <button onclick="closeRulesModal()" class="px-3 py-1.5 rounded-xl bg-white border border-[#DEDAD0] text-xs font-extrabold text-[#1C1917]">關閉</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto card-scroll pr-1 text-xs">
         <div class="rounded-2xl bg-white border border-[#DEDAD0] p-3.5 space-y-2.5 leading-relaxed text-[#44403C]">
-          <div class="text-sm font-black text-[#1C1917]">📜 新手完整玩法與中醫基礎理論說明</div>
-
           <div>
             <div class="font-black text-[#1C1917]">一、 獲勝目標與基本接牌（四氣 × 十二經絡）</div>
             <p>最先出完手中所有藥牌的人獲勝！輪到你時，只要手牌與桌面現牌符合<strong>「同四氣」</strong>或<strong>「同十二經絡（依臟腑表裡相配）」</strong>其中一項即可出牌：</p>
             <ul class="list-disc pl-4 mt-1 space-y-0.5 text-[11px]">
-              <li><strong>四氣（寒、熱、溫、涼，含平性）：</strong>寒／微寒為同氣、涼為同氣、溫／微溫為同氣、熱／大熱為同氣、<strong>平性</strong>亦自成一氣（平對平可直接接龍）。</li>
+              <li><strong>四氣（寒、熱、溫、涼，含平性）：</strong>大寒／寒／微寒為同氣、涼為同氣、溫／微溫為同氣、熱／大熱為同氣、<strong>平性</strong>亦自成一氣（平對平可直接接龍）。</li>
               <li><strong>十二經絡（依臟腑表裡相配）：</strong>主歸經依中醫五行表裡分為六組——<strong>金組（肺／大腸）</strong>、<strong>土組（脾／胃）</strong>、<strong>火組（心／小腸）</strong>、<strong>木組（肝／膽）</strong>、<strong>水組（腎／膀胱）</strong>、<strong>相火組（心包／三焦）</strong>。同組內表裡兩經互通。</li>
               <li><strong>點選桌面現牌大卡：</strong>可隨時上下滑動查看本局出過的所有中藥大卡（含四氣、五味、歸經與功效）。</li>
             </ul>
@@ -318,22 +300,26 @@
             <div class="font-black text-[#1C1917]">三、 單行【獨參湯】、解毒取消與【十八反／十九畏】反彈</div>
             <ul class="list-disc pl-4 mt-1 space-y-0.5 text-[11px]">
               <li><strong>單行【獨參湯 (+4)】：</strong>單出一張「人參」可發動大補元氣（下家 +4）；連出兩張人參則同時觸發「藥量過峻迴轉 ＋ 獨參 +4」。</li>
-              <li><strong>🛡️ 調和諸藥（甘草）與相畏相殺：</strong>被上家打出 <code>+2</code> 或 <code>+4</code> 時，打出 <strong>甘草</strong>（通用調和諸藥）或對應相畏相殺藥（生薑解半夏／天南星、黃連解吳茱萸、桔梗解苦杏仁）可<strong>直接取消罰抽</strong>。</li>
-              <li><strong>💥 十八反／十九畏（犯配伍禁忌反彈）：</strong>稀有反制牌！<strong>萊菔子</strong>畏人參、<strong>半夏／川貝母</strong>反炮附子、<strong>炮附子</strong>反半夏／天南星——打出即以「犯配伍禁忌」將累積的 <code>+2/+4</code> 罰抽<strong>直接反彈回敬給上家</strong>！</li>
-              <li><strong>引經萬能：</strong>可任意指定下一位玩家本回合必須出哪一組五行歸經組（僅限下家本回合有效）。</li>
-            </ul>
-          </div>
+  <!-- 彈窗 H：勝負結算畫面（含計分明細、醫道段位稱號與鼓勵評語） -->
+  <div id="winModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-[#F4F1EA] border border-[#DEDAD0] p-5 text-center shadow-2xl flex flex-col max-h-[88dvh]">
+      <div id="winEmoji" class="text-4xl mb-1">🏆</div>
+      <div id="winTitle" class="text-lg font-black text-[#1C1917]">恭喜你獲勝！</div>
+      <div id="winRankBadge" class="inline-block mx-auto mt-1 px-3 py-0.5 rounded-full bg-amber-100 border border-amber-400 text-[11px] font-black text-amber-950">杏林春暖 · 妙手回春</div>
+
+      <div class="my-3 rounded-2xl bg-white border border-[#DEDAD0] p-3 text-left">
+        <div class="flex items-baseline justify-between border-b border-[#EFECE4] pb-2 mb-2">
+          <span class="text-xs font-extrabold text-[#57534E]">本局獲得積分</span>
+          <span id="winTotalScore" class="text-2xl font-black text-emerald-700">+0 分</span>
+        </div>
+        <div id="winScoreBreakdown" class="space-y-1 text-[11px] text-[#44403C]"></div>
+        <div class="mt-2 pt-2 border-t border-[#EFECE4] flex items-center justify-between text-[11px] font-extrabold text-amber-900">
+          <span>🌿 生涯累計醫道積分</span>
+          <span id="careerTotalScore">0 分</span>
         </div>
       </div>
-    </div>
-  </div>
 
-  <!-- 彈窗 H：勝負結算畫面 -->
-  <div id="winModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-    <div class="w-full max-w-xs rounded-3xl bg-[#F4F1EA] border border-[#DEDAD0] p-6 text-center shadow-2xl">
-      <div id="winEmoji" class="text-4xl mb-2">🏆</div>
-      <div id="winTitle" class="text-lg font-black text-[#1C1917] mb-1">恭喜你獲勝！</div>
-      <div id="winDesc" class="text-xs text-[#57534E] leading-relaxed mb-4"></div>
+      <div id="winDesc" class="text-xs text-[#44403C] bg-amber-50/80 border border-amber-200 rounded-2xl p-3 leading-relaxed mb-4 text-left"></div>
       <button onclick="closeWinAndRestart()" class="w-full py-3 rounded-2xl bg-[#1C1917] text-white font-black text-xs shadow-md active:scale-95 transition">再來一局</button>
     </div>
   </div>
@@ -343,6 +329,7 @@
     // 1. 四氣色系與十二經絡（依五行臟腑表裡相配）對照表
     // =========================================================================
     const QI_STYLE_MAP = {
+      "大寒": { group: "寒", headerBg: "bg-sky-200",     text: "text-sky-950",     border: "border-sky-500" },
       "寒":   { group: "寒", headerBg: "bg-sky-100",     text: "text-sky-900",     border: "border-sky-400" },
       "微寒": { group: "寒", headerBg: "bg-sky-50",      text: "text-sky-800",     border: "border-sky-300" },
       "涼":   { group: "涼", headerBg: "bg-teal-100",    text: "text-teal-900",    border: "border-teal-400" },
@@ -440,8 +427,8 @@
       { name: "黃連",   qi: "寒",   taste: "苦",       mainM: "心",   subM: "心、脾、胃",   eff: "清熱燥濕，瀉火解毒",       copies: 2, special: null },
       { name: "梔子",   qi: "寒",   taste: "苦",       mainM: "心",   subM: "心、肺、三焦", eff: "瀉火除煩，清熱利濕",       copies: 2, special: null },
       { name: "連翹",   qi: "微寒", taste: "苦",       mainM: "心",   subM: "肺、心、小腸", eff: "清熱解毒，消腫散結",       copies: 2, special: null },
-      { name: "酸棗仁", qi: "平",   taste: "甘、酸",   mainM: "心",   subM: "肝、膽、心",   eff: "養心補肝，寧心安神",       copies: 2, special: null },
-      { name: "遠志",   qi: "溫",   taste: "苦、辛",   mainM: "心",   subM: "心、腎、肺",   eff: "安神益智，交通心腎",       copies: 2, special: "skip" },
+      { name: "酸棗仁", qi: "平",   taste: "甘、酸",   mainM: "心",   subM: "肝、膽、心",   eff: "養心補肝，寧心安神",       copies: 2, special: "skip" },
+      { name: "遠志",   qi: "溫",   taste: "苦、辛",   mainM: "心",   subM: "心、腎、肺",   eff: "寧心安神益智，交通心腎",   copies: 2, special: "skip" },
       { name: "石菖蒲", qi: "溫",   taste: "辛、苦",   mainM: "心",   subM: "心、胃",       eff: "開竅豁痰，醒神益智",       copies: 2, special: null },
       { name: "丹參",   qi: "微寒", taste: "苦",       mainM: "心",   subM: "心、肝",       eff: "活血祛瘀，通經止痛",       copies: 2, special: null },
       { name: "紅花",   qi: "溫",   taste: "辛",       mainM: "心",   subM: "心、肝",       eff: "活血通經，散瘀止痛",       copies: 2, special: null },
@@ -482,7 +469,7 @@
       { name: "續斷",   qi: "微溫", taste: "苦、辛",   mainM: "腎",   subM: "肝、腎",       eff: "補肝腎，強筋骨，續折傷",   copies: 1, special: null },
       { name: "牛膝",   qi: "平",   taste: "苦、甘、酸", mainM: "腎", subM: "肝、腎",       eff: "逐瘀通經，引血下行",       copies: 2, special: "wild" },
       { name: "澤瀉",   qi: "寒",   taste: "甘、淡",   mainM: "腎",   subM: "腎、膀胱",     eff: "利水滲濕，泄熱化濁",       copies: 2, special: null },
-      { name: "牡蠣",   qi: "微寒", taste: "鹹",       mainM: "腎",   subM: "肝、膽、腎",   eff: "重鎮安神，潛陽補陰",       copies: 1, special: "skip" },
+      { name: "牡蠣",   qi: "微寒", taste: "鹹",       mainM: "腎",   subM: "肝、膽、腎",   eff: "重鎮安神，潛陽補陰（連跳兩位）", copies: 2, special: "skip2" },
       { name: "桑寄生", qi: "平",   taste: "苦、甘",   mainM: "腎",   subM: "肝、腎",       eff: "祛風濕，補肝腎，強筋骨",   copies: 1, special: null },
       { name: "羌活",   qi: "溫",   taste: "辛、苦",   mainM: "膀胱", subM: "膀胱、腎",     eff: "解表散寒，祛風勝濕",       copies: 2, special: null },
       { name: "獨活",   qi: "微溫", taste: "辛、苦",   mainM: "膀胱", subM: "腎、膀胱",     eff: "祛風除濕，通痺止痛",       copies: 2, special: null },
@@ -572,7 +559,14 @@
       hintTimer: null,
       aiTimer: null,
       pendingComboSteps: [],
-      atlasQiFilter: "ALL"
+      atlasQiFilter: "ALL",
+      matchStats: {
+        pairCount: 0,
+        duplicateCount: 0,
+        detoxCount: 0,
+        reboundCount: 0,
+        specialActionCount: 0
+      }
     };
 
     // 柔和化解罰抽：甘草（通用調和諸藥）與相畏相殺制毒藥
@@ -713,7 +707,6 @@
       const rel = getComboRelation(cardA, cardB);
       if (!rel) return false;
 
-      // 罰抽反制階段：若兩張皆為對應的十八反/十九畏或解毒重劑（如雙炮附子反半夏/南星），允許連出同時反彈並迴轉
       if (state.penaltyCount > 0) {
         const topEntry = state.discard[state.discard.length - 1];
         const topCard = topEntry ? topEntry.card : null;
@@ -723,7 +716,6 @@
         return Boolean(actA && actB);
       }
 
-      // 同藥重劑（如兩張桃仁）：只要任一張可單出，或手上持有同藥兩張重劑即可連出
       if (rel.isDuplicate) return true;
       return canPlaySingleCard(cardA) || canPlaySingleCard(cardB);
     }
@@ -799,6 +791,13 @@
         state.penaltyKind = null;
         state.logs = [];
         state.pendingComboSteps = [];
+        state.matchStats = {
+          pairCount: 0,
+          duplicateCount: 0,
+          detoxCount: 0,
+          reboundCount: 0,
+          specialActionCount: 0
+        };
 
         const roster = AI_ROSTER[state.difficulty] || AI_ROSTER.easy;
         state.players = [
@@ -814,7 +813,6 @@
           state.players[p].hand = drawFromDeck(dealCount);
         }
 
-        // 開局翻一張無特殊攻擊的普通藥牌作為首張桌面現牌
         let firstCard = null;
         for (let i = state.deck.length - 1; i >= 0; i--) {
           if (!state.deck[i].special) {
@@ -878,7 +876,6 @@
       const topEntryBefore = state.discard[state.discard.length - 1];
       const prevTopCard = topEntryBefore ? topEntryBefore.card : null;
 
-      // 從手牌移除所出卡牌
       const playIds = new Set(cardsToPlay.map(c => c.id));
       player.hand = player.hand.filter(c => !playIds.has(c.id));
 
@@ -887,15 +884,12 @@
       const secondary = isPair ? cardsToPlay[1] : null;
       const rel = isPair ? getComboRelation(primary, secondary) : null;
 
-      // 判定出牌前桌面是否有指定五行歸經組（下家本回合有效，出完即清除）
-      const wasTargeted = Boolean(state.targetMeridianGroup);
       state.targetMeridianGroup = null;
 
-      // 判定是否處於罰抽反制階段
       const wasPenaltyActive = state.penaltyCount > 0;
       const counterInfo = (wasPenaltyActive && prevTopCard) ? getCounterAction(primary.name, prevTopCard.name) : null;
 
-      let skipNext = false;
+      let skipSteps = 0;
       let extraDrawNext = 0;
       let triggerExtraDiscard = false;
       let needMeridianPrompt = false;
@@ -909,6 +903,7 @@
         if (extraReversal) state.direction *= -1;
         const revTag = extraReversal ? "，並觸發同藥重劑【藥量過峻(迴轉)】" : "";
         if (counterInfo.mode === "rebound") {
+          if (playerIdx === 0) state.matchStats.reboundCount++;
           const attackerIdx = getPrevPlayerIndex();
           const attacker = state.players[attackerIdx];
           const rebounded = drawFromDeck(blockedAmount);
@@ -918,11 +913,11 @@
             showToast(note);
           }
         } else {
+          if (playerIdx === 0) state.matchStats.detoxCount++;
           note = `🛡️ 發動【${counterInfo.label}】成功取消 +${blockedAmount} 張罰抽${revTag}！`;
           if (!player.isAI) showToast(note);
         }
       } else if (wasPenaltyActive) {
-        // 疊加同類罰抽
         if (primary.special === "dushen") {
           state.penaltyCount += 4;
           note = `疊加獨參湯 +4（累積罰抽 ${state.penaltyCount} 張）`;
@@ -934,7 +929,7 @@
           note = `疊加 +2（累積罰抽 ${state.penaltyCount} 張）`;
         }
       } else if (rel && rel.isDuplicate) {
-        // 同藥重劑：藥量過峻（迴轉）；若為雙人參則同時疊加獨參湯 +4！
+        if (playerIdx === 0) state.matchStats.duplicateCount++;
         state.direction *= -1;
         if (primary.special === "dushen") {
           state.penaltyCount += 4;
@@ -944,7 +939,7 @@
           note = `同藥重劑【藥量過峻】方向反轉（迴轉）`;
         }
       } else if (rel) {
-        // 七情藥對（相須、相使、相畏相殺）
+        if (playerIdx === 0) state.matchStats.pairCount++;
         if (rel.type === "相須") {
           extraDrawNext = 1;
           note = `七情【相須】威力倍增，下家多摸 1 張（不跳過回合）`;
@@ -952,12 +947,12 @@
           triggerExtraDiscard = true;
           note = `七情【相使】主輔增效，獲得免費多棄 1 張手牌機會`;
         } else if (rel.type === "相畏相殺") {
-          skipNext = true;
+          skipSteps = 1;
           note = `七情【相畏相殺】制毒保命，跳過下家一回合`;
         }
       } else {
-        // 單張出牌特殊效果
         if (primary.special === "dushen") {
+          if (playerIdx === 0) state.matchStats.specialActionCount++;
           state.penaltyCount += 4;
           state.penaltyKind = "dushen";
           note = `單行【獨參湯】大補元氣 +4！`;
@@ -970,12 +965,16 @@
           state.penaltyKind = "plus2";
           note = `攻邪小毒 +2 罰抽！`;
         } else if (primary.special === "skip") {
-          skipNext = true;
-          note = `安神鎮潛，跳過下家一回合`;
+          skipSteps = 1;
+          note = `寧心安神，跳過下家一回合`;
+        } else if (primary.special === "skip2") {
+          skipSteps = 2;
+          note = `重鎮安神，連跳兩位（輪回自己再出一次！）`;
         } else if (primary.special === "reverse") {
           state.direction *= -1;
           note = `疏肝調氣，出牌方向迴轉`;
         } else if (primary.special === "wild") {
+          if (playerIdx === 0) state.matchStats.specialActionCount++;
           if (player.isAI) {
             const groups = Object.keys(MERIDIAN_GROUP_LABELS);
             state.targetMeridianGroup = groups[Math.floor(Math.random() * groups.length)];
@@ -990,7 +989,6 @@
         }
       }
 
-      // 將出牌寫入棄牌歷史（連出時將次張放頂部或保留主牌在頂部，讓主牌特性好辨識）
       const nowStr = formatTimeNow();
       if (isPair) {
         state.discard.push({ card: secondary, playerName: player.name, note: `藥對副牌（搭${primary.name}）`, time: nowStr });
@@ -1003,7 +1001,6 @@
 
       state.selectedIds = [];
 
-      // 檢查勝負
       if (player.hand.length === 0) {
         state.gameOver = true;
         renderAll();
@@ -1011,7 +1008,6 @@
         return;
       }
 
-      // 安排後續連環步驟（引經萬能指定、相使免費多棄 1 張、相須下家摸 1 張、推進回合）
       state.pendingComboSteps = [];
       if (needMeridianPrompt) {
         state.pendingComboSteps.push({ type: "meridianPrompt" });
@@ -1022,7 +1018,7 @@
       if (extraDrawNext > 0) {
         state.pendingComboSteps.push({ type: "extraDrawNext", count: extraDrawNext });
       }
-      state.pendingComboSteps.push({ type: "advanceTurn", skipNext });
+      state.pendingComboSteps.push({ type: "advanceTurn", skipSteps });
 
       renderAll();
       processNextComboStep();
@@ -1044,10 +1040,9 @@
           return;
         }
         if (player.isAI) {
-          // AI 自動丟掉一張沒有藥對也沒有特殊功能的冗牌
           let dropIdx = player.hand.findIndex(c => !c.special && !findComboInHand(c, player.hand));
           if (dropIdx === -1) dropIdx = 0;
-          const dropped = player.hand.splice(dropIdx, 1)[0];
+          player.hand.splice(dropIdx, 1);
           addLog(`🌿 ${player.name} 發動【相使】免費多棄 1 張手牌`, false);
           if (player.hand.length === 0) {
             state.gameOver = true;
@@ -1076,7 +1071,7 @@
       }
 
       if (step.type === "advanceTurn") {
-        const jump = step.skipNext ? 2 : 1;
+        const jump = 1 + (step.skipSteps || 0);
         state.turnIndex = getNextPlayerIndex(jump);
         renderAll();
 
@@ -1189,7 +1184,6 @@
           showToast("這兩張牌無法組成可連出的藥對！");
           return;
         }
-        // 讓符合桌面條件的那張牌排在前面作為主出牌
         const ordered = canPlaySingleCard(selectedCards[0])
           ? [selectedCards[0], selectedCards[1]]
           : [selectedCards[1], selectedCards[0]];
@@ -1211,13 +1205,12 @@
         addLog(`⚠️ 你未解毒，受罰摸了 ${drawn.length} 張牌`, true);
         showToast(`⚠️ 受罰摸了 ${drawn.length} 張牌`);
         state.selectedIds = [];
-        state.pendingComboSteps = [{ type: "advanceTurn", skipNext: false }];
+        state.pendingComboSteps = [{ type: "advanceTurn", skipSteps: 0 }];
         renderAll();
         processNextComboStep();
         return;
       }
 
-      // 一般摸 1 張牌（下家指定五行歸經組在摸牌過回合後亦解除）
       state.targetMeridianGroup = null;
       const drawn = drawFromDeck(1);
       human.hand.push(...drawn);
@@ -1225,7 +1218,7 @@
       addLog(`🌿 你從牌庫摸了 ${gotName}`, false);
       showToast(`摸到 ${gotName}`);
       state.selectedIds = [];
-      state.pendingComboSteps = [{ type: "advanceTurn", skipNext: false }];
+      state.pendingComboSteps = [{ type: "advanceTurn", skipSteps: 0 }];
       renderAll();
       processNextComboStep();
     }
@@ -1236,19 +1229,17 @@
       const ai = state.players[aiIdx];
       const hand = ai.hand;
 
-      // 入門（金元四大家）偶爾會像新手一樣先摸一張整理手牌，讓新手對局更友善
       if (state.difficulty === "easy" && state.penaltyCount === 0 && hand.length >= 4 && Math.random() < 0.22) {
         state.targetMeridianGroup = null;
         const drawn = drawFromDeck(1);
         hand.push(...drawn);
         addLog(`🌿 ${ai.name} 思索配伍，先摸 1 張牌`, false);
-        state.pendingComboSteps = [{ type: "advanceTurn", skipNext: false }];
+        state.pendingComboSteps = [{ type: "advanceTurn", skipSteps: 0 }];
         renderAll();
         processNextComboStep();
         return;
       }
 
-      // 1. 優先尋找可連出的七情藥對或同藥重劑（入門難度降低連擊機率且不主動打 +4 重擊）
       const comboChance = state.difficulty === "hard" ? 0.92 : (state.difficulty === "medium" ? 0.65 : 0.28);
       if (state.penaltyCount === 0 && Math.random() < comboChance) {
         for (let i = 0; i < hand.length; i++) {
@@ -1263,24 +1254,20 @@
         }
       }
 
-      // 2. 尋找單張可出的牌
       let validCards = hand.filter(c => canPlaySingleCard(c));
       if (state.difficulty === "easy" && validCards.length > 1) {
-        // 入門難度優先出非 +4 / 非反彈之溫和單張
         const gentle = validCards.filter(c => c.special !== "dushen" && c.special !== "plus4");
         if (gentle.length > 0) validCards = gentle;
       }
 
       if (validCards.length > 0) {
         if (state.difficulty === "hard") {
-          // 大師難度優先打反制/功能牌或同四氣牌
           validCards.sort((a, b) => (b.special ? 1 : 0) - (a.special ? 1 : 0));
         }
         commitPlay(aiIdx, [validCards[0]]);
         return;
       }
 
-      // 3. 無牌可出則受罰摸牌或摸 1 張
       if (state.penaltyCount > 0) {
         const penalty = state.penaltyCount;
         state.penaltyCount = 0;
@@ -1296,7 +1283,7 @@
         addLog(`🌿 ${ai.name} 無牌可出，摸 1 張`, false);
       }
 
-      state.pendingComboSteps = [{ type: "advanceTurn", skipNext: false }];
+      state.pendingComboSteps = [{ type: "advanceTurn", skipSteps: 0 }];
       renderAll();
       processNextComboStep();
     }
@@ -1307,8 +1294,8 @@
     function sortHandBy(mode) {
       const hand = state.players[0].hand;
       if (mode === "qi") {
-        const order = { "寒": 1, "微寒": 2, "涼": 3, "平": 4, "微溫": 5, "溫": 6, "熱": 7, "大熱": 8 };
-        hand.sort((a, b) => (order[a.qi] || 9) - (order[b.qi] || 9) || a.name.localeCompare(b.name, "zh-Hant"));
+        const order = { "大寒": 0, "寒": 1, "微寒": 2, "涼": 3, "平": 4, "微溫": 5, "溫": 6, "熱": 7, "大熱": 8 };
+        hand.sort((a, b) => (order[a.qi] ?? 9) - (order[b.qi] ?? 9) || a.name.localeCompare(b.name, "zh-Hant"));
       } else if (mode === "meridian") {
         const mOrder = { "肺大腸": 1, "脾胃": 2, "心小腸": 3, "肝膽": 4, "腎膀胱": 5, "心包三焦": 6 };
         hand.sort((a, b) => (mOrder[MERIDIAN_TO_GROUP[a.mainM]] || 9) - (mOrder[MERIDIAN_TO_GROUP[b.mainM]] || 9) || a.name.localeCompare(b.name, "zh-Hant"));
@@ -1335,7 +1322,8 @@
       if (c.special === "detox")   return `<span class="${base}bg-emerald-700 text-white">🛡️調和諸藥</span>`;
       if (c.special === "plus4")   return `<span class="${base}bg-[#1C1917] text-amber-300">+4</span>`;
       if (c.special === "plus2")   return `<span class="${base}bg-stone-800 text-white">+2</span>`;
-      if (c.special === "skip")    return `<span class="${base}bg-stone-700 text-white">跳過</span>`;
+      if (c.special === "skip")    return `<span class="${base}bg-stone-700 text-white">寧心安神</span>`;
+      if (c.special === "skip2")   return `<span class="${base}bg-indigo-900 text-amber-200">重鎮安神·跳2</span>`;
       if (c.special === "reverse") return `<span class="${base}bg-purple-700 text-white">迴轉</span>`;
       if (c.special === "wild")    return `<span class="${base}bg-indigo-700 text-white">引經萬能</span>`;
       return "";
@@ -1345,7 +1333,6 @@
       const orderStrip = document.getElementById("turnOrderStrip");
       const turnPill = document.getElementById("turnStatePill");
 
-      // 靠左清晰顯示目前進行次序與剩餘牌數：目前出牌者 ➔ 下一位 ➔ 再下一位
       if (orderStrip && state.players.length === 3) {
         const curIdx = state.turnIndex;
         const nextIdx = getNextPlayerIndex(1);
@@ -1454,7 +1441,6 @@
           : "px-1.5 py-1 rounded-md bg-white border border-[#DEDAD0] text-[10px] font-bold text-[#57534E] active:scale-95";
       }
 
-      // 計算目前手牌湊齊的藥對組數
       const countedPairs = new Set();
       for (let i = 0; i < hand.length; i++) {
         for (let j = i + 1; j < hand.length; j++) {
@@ -1475,7 +1461,6 @@
         const pairWithFirst = firstSelected && !isSelected && canPlayPairCards(firstSelected, c);
         const playable = singlePlayable || pairWithFirst;
 
-        // 罰抽反制標籤
         let counterBadge = "";
         if (state.penaltyCount > 0 && topCard) {
           const act = getCounterAction(c.name, topCard.name);
@@ -1497,8 +1482,8 @@
             hintPill = `<span class="text-[8px] font-black px-1 py-0.2 rounded ${meta.tagBg}">${meta.shortPrefix}${comboInfo.partner.name}</span>`;
           }
         }
+
         const isPairedHighlight = Boolean(firstSelected && !isSelected && canPlayPairCards(firstSelected, c));
-        // 僅在「可出牌」或「可連出」被選取時顯示黑色粗框；若該張牌目前無法接牌，保持淡色半透明與原彩框，但仍可點擊查看下方功效描述
         const showActiveBlackBorder = isSelected && (playable || state.selectedIds.length === 2);
         const borderClass = showActiveBlackBorder
           ? "border-[3px] border-[#1C1917] -translate-y-1 shadow-md "
@@ -1546,7 +1531,6 @@
       const primaryCard = state.selectedIds[0] ? hand.find(c => c.id === state.selectedIds[0]) : null;
       const partnerCard = state.selectedIds[1] ? hand.find(c => c.id === state.selectedIds[1]) : null;
 
-      // 更新七情配伍功效記憶條（本草米白／暖琥珀主題色）
       const activeCombo = primaryCard
         ? (partnerCard ? getComboRelation(primaryCard, partnerCard) : findComboInHand(primaryCard, hand))
         : null;
@@ -1578,7 +1562,6 @@
         effectTag.className = "hidden";
       }
 
-      // 更新右下摸牌／受罰按鈕
       if (state.penaltyCount > 0 && isMyTurn) {
         drawBtn.textContent = `受罰摸${state.penaltyCount}`;
         drawBtn.className = "h-11 px-3.5 rounded-2xl bg-rose-600 text-white font-black text-xs shadow-sm active:scale-95 transition shrink-0";
@@ -1588,7 +1571,6 @@
       }
       drawBtn.disabled = !isMyTurn;
 
-      // 更新左下主出牌按鈕
       if (!isMyTurn) {
         playBtn.disabled = true;
         playBtn.className = "flex-1 h-11 rounded-2xl font-black text-xs px-3 flex items-center justify-center bg-[#D6D3CD] text-white transition";
@@ -1658,7 +1640,7 @@
     }
 
     // =========================================================================
-    // 10. 各類彈窗檢視（出牌歷程大卡、七情藥對、神農本草經圖鑑、進程、設定、勝負）
+    // 10. 各類彈窗檢視（出牌歷程大卡、七情藥對、神農本草經圖鑑、進程、設定、規則、勝負）
     // =========================================================================
     function openDiscardHistoryModal() {
       const list = document.getElementById("discardHistoryList");
@@ -1793,21 +1775,23 @@
         const pairs = HERB_PAIRS.filter(p => p.a === h.name || p.b === h.name)
           .map(p => `${p.a === h.name ? p.b : p.a}（${p.type}）`).join("、");
         return `
-          <div class="rounded-2xl bg-white border ${inHand ? "border-emerald-400" : "border-[#DEDAD0]"} p-3">
-            <div class="flex items-center justify-between gap-1 mb-1">
-              <div class="flex items-center gap-1.5">
-                <span class="text-sm font-black text-[#1C1917]">${h.name}</span>
-                <span class="text-[10px] font-black px-1.5 py-0.5 rounded ${st.headerBg} ${st.text}">${h.qi}</span>
-                <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-stone-100 text-[#44403C]">主歸${h.mainM}經</span>
+          <div class="rounded-2xl bg-white border-2 ${st.border} overflow-hidden shadow-2xs">
+            <div class="${st.headerBg} px-3 py-1.5 flex items-center justify-between gap-1 border-b border-black/5">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-black ${st.text}">${h.qi}</span>
+                <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-white/95 text-[#1C1917] border border-black/10">主歸${h.mainM}經</span>
                 ${badgeHtml}
               </div>
-              <span class="text-[10px] font-bold ${inHand ? "text-emerald-700" : "text-[#78716C]"}">
+              <span class="text-[10px] font-extrabold ${inHand ? "text-emerald-800 bg-white/90 px-1.5 py-0.5 rounded" : st.text}">
                 ${inHand ? "手牌持有 · " : ""}牌庫${h.copies}張
               </span>
             </div>
-            <div class="text-[11px] text-[#44403C]"><strong>五味：</strong>${h.taste} &nbsp;|&nbsp; <strong>歸經：</strong>${h.subM}</div>
-            <div class="text-[11px] text-[#1C1917] mt-0.5"><strong>功效：</strong>${h.eff}</div>
-            ${pairs ? `<div class="text-[10px] text-amber-900 font-bold mt-1">🔗 七情配伍：${pairs}</div>` : ""}
+            <div class="p-3">
+              <div class="text-base font-black text-[#1C1917] mb-0.5">${h.name}</div>
+              <div class="text-[11px] text-[#44403C]"><strong>五味：</strong>${h.taste} &nbsp;|&nbsp; <strong>歸經：</strong>${h.subM}</div>
+              <div class="text-[11px] text-[#1C1917] mt-0.5"><strong>功效：</strong>${h.eff}</div>
+              ${pairs ? `<div class="text-[10px] text-amber-900 font-bold mt-1">🔗 七情配伍：${pairs}</div>` : ""}
+            </div>
           </div>
         `;
       }).join("");
@@ -1835,6 +1819,14 @@
 
     function closeSettingsModal() {
       document.getElementById("settingsModal").classList.add("hidden");
+    }
+
+    function openRulesModal() {
+      document.getElementById("rulesModal").classList.remove("hidden");
+    }
+
+    function closeRulesModal() {
+      document.getElementById("rulesModal").classList.add("hidden");
     }
 
     function setDifficulty(diff) {
@@ -1883,11 +1875,80 @@
 
     function openWinModal(winner) {
       const isHuman = winner.id === "human";
-      document.getElementById("winEmoji").textContent = isHuman ? "🏆" : "📜";
-      document.getElementById("winTitle").textContent = isHuman ? "恭喜你獲勝！" : `${winner.name} 獲勝！`;
-      document.getElementById("winDesc").textContent = isHuman
-        ? `你率先出完所有 ${state.handSize} 張起手中藥牌，精準掌握了四氣、十二經絡與七情配伍！`
-        : `名醫【${winner.name}】率先出完手牌，下次善用獨參湯(+4)、藥量過峻(迴轉)與七情配伍反擊吧！`;
+      const stats = state.matchStats;
+      const diffMult = state.difficulty === "hard" ? 1.5 : (state.difficulty === "medium" ? 1.2 : 1.0);
+      const diffLabel = state.difficulty === "hard" ? "大師 ×1.5" : (state.difficulty === "medium" ? "進階 ×1.2" : "入門 ×1.0");
+
+      const pairPts = stats.pairCount * 15;
+      const dupPts = stats.duplicateCount * 10;
+      const detoxPts = stats.detoxCount * 15;
+      const reboundPts = stats.reboundCount * 25;
+      const specialPts = stats.specialActionCount * 10;
+
+      let opponentCardsPts = 0;
+      let opponentCardCount = 0;
+      state.players.forEach(p => {
+        if (p.id !== "human") {
+          p.hand.forEach(c => {
+            opponentCardCount++;
+            opponentCardsPts += c.special ? 10 : 5;
+          });
+        }
+      });
+
+      const winBasePts = isHuman ? 50 : 0;
+      const rawSubtotal = winBasePts + (isHuman ? opponentCardsPts : 0) + pairPts + dupPts + detoxPts + reboundPts + specialPts;
+      const finalScore = Math.round(rawSubtotal * diffMult);
+
+      let careerTotal = finalScore;
+      try {
+        const key = "tcm_match_pair_career_score_v1";
+        const prev = Number(localStorage.getItem(key) || "0") || 0;
+        careerTotal = prev + finalScore;
+        localStorage.setItem(key, String(careerTotal));
+      } catch (e) {}
+
+      let rankTitle = "初窺門徑 · 勤求古訓";
+      let encouragement = "";
+      if (isHuman) {
+        if (finalScore >= 240) {
+          rankTitle = "一代醫聖 · 妙手回春";
+          encouragement = "太神啦！你將四氣歸經與七情配伍運用得爐火純青，連歷代名醫都甘拜下風，這份對本草藥性的掌握度已達宗師境界！";
+        } else if (finalScore >= 160) {
+          rankTitle = "杏林高手 · 君臣佐使";
+          encouragement = "表現非常亮眼！你不只是在接牌，更懂得善用七情藥對與解毒反制掌控全場節奏，繼續保持這股手感吧！";
+        } else {
+          rankTitle = "岐黃新秀 · 漸入佳境";
+          encouragement = "漂亮拿下一局！你已經順利掌握四氣與十二經絡表裡互通的訣竅，下一局試著多湊幾組「相須、相使」藥對，分數會衝得更高喔！";
+        }
+      } else {
+        rankTitle = "博採眾方 · 蓄勢待發";
+        encouragement = `這局名醫【${winner.name}】搶先一步出完手牌，不過你依然累積了 ${finalScore} 分實戰經驗！記得留一張甘草或十八反十九畏藥材防身，下局一定能漂亮逆轉！`;
+      }
+
+      const rows = [];
+      if (isHuman) {
+        rows.push(`<div class="flex justify-between"><span>🏆 率先出完勝局基礎分</span><span class="font-bold text-[#1C1917]">+${winBasePts} 分</span></div>`);
+        rows.push(`<div class="flex justify-between"><span>🃏 對手剩餘手牌轉化（共 ${opponentCardCount} 張）</span><span class="font-bold text-[#1C1917]">+${opponentCardsPts} 分</span></div>`);
+      }
+      if (stats.pairCount > 0) rows.push(`<div class="flex justify-between"><span>✨ 七情藥對連出（${stats.pairCount} 組 × 15）</span><span class="font-bold text-amber-800">+${pairPts} 分</span></div>`);
+      if (stats.duplicateCount > 0) rows.push(`<div class="flex justify-between"><span>⚡ 同藥重劑迴轉（${stats.duplicateCount} 組 × 10）</span><span class="font-bold text-purple-800">+${dupPts} 分</span></div>`);
+      if (stats.detoxCount > 0) rows.push(`<div class="flex justify-between"><span>🛡️ 調和諸藥／相殺解毒（${stats.detoxCount} 次 × 15）</span><span class="font-bold text-emerald-800">+${detoxPts} 分</span></div>`);
+      if (stats.reboundCount > 0) rows.push(`<div class="flex justify-between"><span>💥 十八反／十九畏反彈（${stats.reboundCount} 次 × 25）</span><span class="font-bold text-rose-700">+${reboundPts} 分</span></div>`);
+      if (stats.specialActionCount > 0) rows.push(`<div class="flex justify-between"><span>🧭 獨參湯／引經萬能運用（${stats.specialActionCount} 次 × 10）</span><span class="font-bold text-indigo-800">+${specialPts} 分</span></div>`);
+      if (rows.length === 0) {
+        rows.push(`<div class="flex justify-between"><span>🌿 藥理研習參與獎</span><span class="font-bold text-[#1C1917]">+0 分</span></div>`);
+      }
+      rows.push(`<div class="flex justify-between text-[#78716C] pt-1 border-t border-dashed border-[#EFECE4]"><span>難度倍率（${diffLabel}）</span><span class="font-bold">×${diffMult.toFixed(1)}</span></div>`);
+
+      document.getElementById("winEmoji").textContent = isHuman ? "🏆" : "🌿";
+      document.getElementById("winTitle").textContent = isHuman ? "恭喜你獲勝！" : `${winner.name} 率先出完！`;
+      document.getElementById("winRankBadge").textContent = rankTitle;
+      document.getElementById("winTotalScore").textContent = `+${finalScore} 分`;
+      document.getElementById("winTotalScore").className = isHuman ? "text-2xl font-black text-emerald-700" : "text-2xl font-black text-amber-700";
+      document.getElementById("winScoreBreakdown").innerHTML = rows.join("");
+      document.getElementById("careerTotalScore").textContent = `${careerTotal} 分`;
+      document.getElementById("winDesc").textContent = encouragement;
       document.getElementById("winModal").classList.remove("hidden");
     }
 
@@ -1960,7 +2021,7 @@
         const seenKey = "tcm_match_pair_seen_rules_v1";
         if (!localStorage.getItem(seenKey)) {
           localStorage.setItem(seenKey, "1");
-          openSettingsModal();
+          openRulesModal();
         }
       } catch (e) {
         // 忽略無痕模式或受限環境之 localStorage 權限例外
