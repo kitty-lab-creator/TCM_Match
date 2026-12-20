@@ -100,8 +100,8 @@
         </div>
 
         <div class="flex items-center gap-2">
-          <input id="joinCodeInput" type="tel" maxlength="4" inputmode="numeric" placeholder="4位代碼" class="flex-1 px-3 py-2.5 rounded-xl bg-white border border-[#DEDAD0] text-center text-base font-black tracking-[0.25em] focus:outline-none focus:border-amber-500" />
-          <button onclick="joinRoom()" class="px-4 py-2.5 rounded-xl bg-amber-500 text-white font-black text-xs active:scale-95 transition shrink-0">加入房間</button>
+          <input id="joinCodeInput" type="tel" maxlength="4" inputmode="numeric" placeholder="4位代碼" class="flex-1 min-w-0 w-full px-2.5 py-2.5 rounded-xl bg-white border border-[#DEDAD0] text-center text-base font-black tracking-[0.18em] focus:outline-none focus:border-amber-500" />
+          <button onclick="joinRoom()" class="px-4 py-2.5 rounded-xl bg-amber-500 text-white font-black text-xs active:scale-95 transition shrink-0 whitespace-nowrap">加入房間</button>
         </div>
 
         <div id="lobbyErrorMsg" class="hidden text-center text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl py-1.5 px-2"></div>
@@ -170,6 +170,12 @@
     const db = getDatabase(app);
 
     const AI_FILL_NAMES = ["張仲景", "孫思邈", "葉天士", "劉完素"];
+    // 預設玩家隨機著名醫家名稱（避開 AI_FILL_NAMES，方便區分真人與 AI）
+    const DEFAULT_PLAYER_NAMES = [
+      "扁鵲", "華佗", "李時珍", "葛洪", "皇甫謐",
+      "錢乙", "李東垣", "朱丹溪", "傅青主", "王清任",
+      "吳又可", "楊繼洲", "巢元方", "王叔和"
+    ];
     let currentRoomCode = null;
     let currentPlayerId = null;
     let isHost = false;
@@ -212,7 +218,11 @@
         localStorage.setItem("tcm_player_name", val);
         return val;
       }
-      return "醫家" + Math.floor(10 + Math.random() * 89);
+      const saved = localStorage.getItem("tcm_player_name");
+      if (saved) return saved;
+      const randomName = DEFAULT_PLAYER_NAMES[Math.floor(Math.random() * DEFAULT_PLAYER_NAMES.length)];
+      localStorage.setItem("tcm_player_name", randomName);
+      return randomName;
     }
 
     window.openSoloModal = () => document.getElementById("soloModal").classList.remove("hidden");
