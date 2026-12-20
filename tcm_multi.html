@@ -109,6 +109,18 @@
     </div>
   </div>
 
+  <!-- 【相使】免費自選棄 1 張手牌彈窗 -->
+  <div id="extraDiscardModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-[#F4F1EA] border border-[#DEDAD0] p-4 shadow-2xl flex flex-col max-h-[82dvh]">
+      <div class="text-center mb-2">
+        <div class="text-sm font-black text-emerald-900">🌿 【相使】主輔增效：免費多棄 1 張手牌</div>
+        <div class="text-[11px] text-[#57534E] mt-0.5">請點選 1 張最難出的冗牌免費棄掉（不改變桌面現牌）</div>
+      </div>
+      <div id="extraDiscardGrid" class="flex-1 overflow-y-auto grid grid-cols-3 gap-1.5 py-2"></div>
+      <button onclick="window.skipExtraDiscard()" class="mt-2 w-full py-2.5 rounded-xl bg-white border border-[#DEDAD0] text-xs font-bold text-[#57534E]">暫不棄牌</button>
+    </div>
+  </div>
+
   <div id="logModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3">
     <div class="w-full max-w-md rounded-3xl bg-[#F4F1EA] border border-[#DEDAD0] p-4 shadow-2xl flex flex-col h-[72dvh]">
       <div class="flex items-center justify-between mb-2">
@@ -134,11 +146,16 @@
   </div>
 
   <div id="winModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-    <div class="w-full max-w-sm rounded-3xl bg-[#F4F1EA] border border-[#DEDAD0] p-5 text-center shadow-2xl">
+    <div class="w-full max-w-sm rounded-3xl bg-[#F4F1EA] border border-[#DEDAD0] p-5 text-center shadow-2xl flex flex-col max-h-[88dvh]">
       <div id="winEmoji" class="text-4xl mb-1">🏆</div>
       <div id="winTitle" class="text-lg font-black text-[#1C1917]">對局結束！</div>
-      <div id="winDesc" class="text-xs text-[#44403C] bg-white border border-[#DEDAD0] rounded-2xl p-3 my-3 leading-relaxed"></div>
-      <button onclick="goHomePage()" class="w-full py-3 rounded-2xl bg-[#1C1917] text-white font-black text-xs active:scale-95 transition">返回主頁面開新房</button>
+      <div id="winRankingsBox" class="my-3 rounded-2xl bg-white border border-[#DEDAD0] p-3 text-left space-y-1.5 overflow-y-auto"></div>
+      <div id="winDesc" class="text-xs text-[#44403C] bg-amber-50/80 border border-amber-200 rounded-2xl p-2.5 mb-3 leading-relaxed"></div>
+      <div class="flex flex-col gap-2">
+        <button id="rematchBtn" onclick="window.startRematch()" class="w-full py-3 rounded-2xl bg-emerald-700 text-white font-black text-xs shadow-md active:scale-95 transition">🔄 同房再來一局</button>
+        <div id="rematchWaitText" class="hidden text-[11px] font-bold text-[#57534E] py-1">⏳ 等待房主發起下一局...</div>
+        <button onclick="goHomePage()" class="w-full py-2.5 rounded-2xl bg-white border border-[#DEDAD0] text-[#1C1917] font-black text-xs active:scale-95 transition">返回主頁面開新房</button>
+      </div>
     </div>
   </div>
 
@@ -307,6 +324,7 @@
     let gameState = null;
     let selectedIds = [];
     let pendingMeridianPlay = null;
+    let pendingExtraDiscardPlay = null;
     let isHost = false;
     let aiActionTimer = null;
     let writingLock = false;
@@ -459,17 +477,7 @@
         direction: 1,
         penaltyCount: 0,
         penaltyKind: "",
-        targetMeridianGroup: "",
-        winnerId: "",
-        winnerName: "",
-        lastAction: `開局【${firstCard.name}】（${firstCard.qi} · ${firstCard.mainM}經）`,
-        logs: [{ text: `開局【${firstCard.name}】，輪到 ${players[0].name} 出牌`, time: formatTimeNow() }],
-        updatedAt: Date.now()
-      };
-      await set(ref(db, `rooms/${roomCode}/game`), initPayload);
-    }
-
-    async function commitMultiPlay(playerIdx, cardsToPlay, chosenMeridianGroup = "") {
+    async function commitMultiPlay(playerIdx, cardsToPlay, chosenMeridianGroup = "", chosenDiscardId = "") {
       if (writingLock || !gameState) return;
       writingLock = true;
       try {
@@ -523,9 +531,19 @@
             note = `七情【相須】${nxt.name} 多摸 1 張`;
           } else if (rel.type === "相使") {
             if (player.hand.length > 0) {
-              const dropIdx = player.hand.findIndex(c => !c.special);
-              const removed = player.hand.splice(dropIdx !== -1 ? dropIdx : 0, 1)[0];
-              note = `七情【相使】免費多棄【${removed.name}】`;
+              if (chosenDiscardId === "__SKIP__") {
+                note = `七情【相使】主輔增效（未額外棄牌）`;
+              } else if (chosenDiscardId) {
+                const idx = player.hand.findIndex(c => c.id === chosenDiscardId);
+                if (idx !== -1) {
+                  const removed = player.hand.splice(idx, 1)[0];
+                  note = `七情【相使】免費多棄【${removed.name}】`;
+                }
+              } else if (player.isAI) {
+                const dropIdx = player.hand.findIndex(c => !c.special);
+                const removed = player.hand.splice(dropIdx !== -1 ? dropIdx : 0, 1)[0];
+                note = `七情【相使】免費多棄【${removed.name}】`;
+              }
             }
           } else if (rel.type === "相畏相殺") {
             skipSteps = 1;
@@ -796,27 +814,91 @@
         const isMeWin = gameState.winnerId === myUid;
         document.getElementById("winEmoji").textContent = isMeWin ? "🏆" : "🌿";
         document.getElementById("winTitle").textContent = isMeWin ? "恭喜你奪得第一！" : `${gameState.winnerName} 率先出完！`;
+
+        const ranked = gameState.players.map(p => {
+          const hand = Array.isArray(p.hand) ? p.hand : [];
+          const count = hand.length;
+          const isW = p.id === gameState.winnerId;
+          const score = isW
+            ? 100
+            : Math.max(10, 60 - hand.reduce((sum, c) => sum + (c.special ? 8 : 5), 0));
+          return { id: p.id, name: p.name, isAI: p.isAI, count, score, isW };
+        }).sort((a, b) => a.count - b.count);
+
+        const rankMedals = ["🥇", "🥈", "🥉", "4️⃣"];
+        document.getElementById("winRankingsBox").innerHTML = ranked.map((r, idx) => `
+          <div class="flex items-center justify-between px-2.5 py-2 rounded-xl border ${r.id === myUid ? "bg-amber-50 border-amber-400" : "bg-[#FAF8F4] border-[#EFECE4]"}">
+            <div class="flex items-center gap-2 text-xs font-black text-[#1C1917]">
+              <span>${rankMedals[idx] || (idx + 1)}</span>
+              <span>${r.name}${r.isAI ? "·AI" : ""}${r.id === myUid ? "（你）" : ""}</span>
+            </div>
+            <div class="text-right">
+              <div class="text-xs font-black ${r.isW ? "text-emerald-700" : "text-[#44403C]"}">+${r.score} 分</div>
+              <div class="text-[10px] font-bold text-[#78716C]">剩 ${r.count} 張</div>
+            </div>
+          </div>
+        `).join("");
+
         document.getElementById("winDesc").textContent = isMeWin
-          ? "你在 4 人好友跨國對戰中勝出，四氣歸經與七情配伍運用得太精彩了！"
-          : `這局由【${gameState.winnerName}】拔得頭籌，返回大廳再跟朋友來一局吧！`;
+          ? "你在 4 人好友對戰中拔得頭籌，四氣歸經與七情配伍運用得太精彩了！"
+          : `這局由【${gameState.winnerName}】奪冠，準備好再戰一局嗎？`;
+
+        const rematchBtn = document.getElementById("rematchBtn");
+        const rematchWait = document.getElementById("rematchWaitText");
+        if (rematchBtn && rematchWait) {
+          rematchBtn.classList.toggle("hidden", !isHost);
+          rematchWait.classList.toggle("hidden", isHost);
+        }
         document.getElementById("winModal").classList.remove("hidden");
+      } else {
+        document.getElementById("winModal").classList.add("hidden");
       }
     }
 
-    window.onHandCardClick = (cardId) => {
-      const myIdx = getMyIndex();
-      if (!gameState || gameState.winnerId || myIdx !== gameState.turnIndex) return;
-      const myHand = gameState.players[myIdx].hand || [];
-      const clicked = myHand.find(c => c.id === cardId);
-      if (!clicked) return;
-      const pos = selectedIds.indexOf(cardId);
-      if (pos !== -1) { selectedIds.splice(pos, 1); renderAll(); return; }
-      if (selectedIds.length === 1) {
-        const first = myHand.find(c => c.id === selectedIds[0]);
-        if (first && canPlayPairCards(first, clicked)) { selectedIds = [first.id, clicked.id]; renderAll(); return; }
+    function openExtraDiscardModal(playerIdx, orderedCards) {
+      pendingExtraDiscardPlay = { playerIdx, cards: orderedCards };
+      const playIds = new Set(orderedCards.map(c => c.id));
+      const remaining = (gameState.players[playerIdx].hand || []).filter(c => !playIds.has(c.id));
+      const grid = document.getElementById("extraDiscardGrid");
+      grid.innerHTML = remaining.map(c => {
+        const st = QI_STYLE_MAP[c.qi] || QI_STYLE_MAP["平"];
+        return `
+          <div onclick="window.confirmExtraDiscard('${c.id}')" class="rounded-xl bg-white border-2 ${st.border} overflow-hidden cursor-pointer active:scale-95 transition flex flex-col justify-between min-h-[76px]">
+            <div class="${st.headerBg} px-1.5 py-0.5 flex items-center justify-between text-[9px] font-black ${st.text}">
+              <span>${c.qi}</span>
+              <span class="bg-white/90 px-1 rounded text-[#1C1917]">${c.mainM}</span>
+            </div>
+            <div class="py-1.5 px-1 text-center font-black text-xs text-[#1C1917]">${c.name}</div>
+            <div class="text-[8px] text-center text-[#78716C] pb-1">${c.taste}</div>
+          </div>
+        `;
+      }).join("");
+      document.getElementById("extraDiscardModal").classList.remove("hidden");
+    }
+
+    window.confirmExtraDiscard = (cardId) => {
+      document.getElementById("extraDiscardModal").classList.add("hidden");
+      if (pendingExtraDiscardPlay) {
+        const { playerIdx, cards } = pendingExtraDiscardPlay;
+        pendingExtraDiscardPlay = null;
+        commitMultiPlay(playerIdx, cards, "", cardId);
       }
-      selectedIds = [cardId];
-      renderAll();
+    };
+
+    window.skipExtraDiscard = () => {
+      document.getElementById("extraDiscardModal").classList.add("hidden");
+      if (pendingExtraDiscardPlay) {
+        const { playerIdx, cards } = pendingExtraDiscardPlay;
+        pendingExtraDiscardPlay = null;
+        commitMultiPlay(playerIdx, cards, "", "__SKIP__");
+      }
+    };
+
+    window.startRematch = async () => {
+      if (!isHost || !roomMeta) return;
+      document.getElementById("winModal").classList.add("hidden");
+      showToast("正在重新洗牌發牌...");
+      await hostInitializeGame(roomMeta);
     };
 
     window.onPlaySelectedClick = () => {
@@ -834,6 +916,12 @@
         commitMultiPlay(myIdx, cards);
       } else if (cards.length === 2 && canPlayPairCards(cards[0], cards[1])) {
         const ordered = canPlaySingleCard(cards[0]) ? [cards[0], cards[1]] : [cards[1], cards[0]];
+        const rel = getComboRelation(ordered[0], ordered[1]);
+        const remainingCount = myHand.length - 2;
+        if (rel && rel.type === "相使" && gameState.penaltyCount === 0 && remainingCount > 0) {
+          openExtraDiscardModal(myIdx, ordered);
+          return;
+        }
         commitMultiPlay(myIdx, ordered);
       }
     };
