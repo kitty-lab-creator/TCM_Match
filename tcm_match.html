@@ -692,9 +692,7 @@
 
       if (state.penaltyCount > 0) {
         if (getCounterAction(card.name, topCard.name)) return true;
-        if (state.penaltyKind === "plus2" && card.special === "plus2") return true;
-        if ((state.penaltyKind === "plus4" || state.penaltyKind === "dushen") &&
-            (card.special === "plus4" || card.special === "dushen")) return true;
+        if (card.special === "plus2" || card.special === "plus4" || card.special === "dushen") return true;
         return false;
       }
 
