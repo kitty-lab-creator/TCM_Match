@@ -405,8 +405,7 @@
       const top = gameState.topCard;
       if (gameState.penaltyCount > 0) {
         if (getCounterAction(card.name, top.name)) return true;
-        if (gameState.penaltyKind === "plus2" && card.special === "plus2") return true;
-        if ((gameState.penaltyKind === "plus4" || gameState.penaltyKind === "dushen") && (card.special === "plus4" || card.special === "dushen")) return true;
+        if (card.special === "plus2" || card.special === "plus4" || card.special === "dushen") return true;
         return false;
       }
       if (card.special === "wild") return true;
