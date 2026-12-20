@@ -106,6 +106,7 @@
         <button onclick="confirmMeridianGroup('腎膀胱')" class="p-2.5 rounded-xl bg-white border border-[#DEDAD0] active:scale-95">水組（腎／膀胱）</button>
         <button onclick="confirmMeridianGroup('心包三焦')" class="p-2.5 rounded-xl bg-white border border-[#DEDAD0] active:scale-95">相火（心包／三焦）</button>
       </div>
+      <button onclick="window.cancelMeridianPrompt()" class="mt-2.5 w-full py-2.5 rounded-xl bg-white border border-[#DEDAD0] text-xs font-bold text-[#57534E] active:scale-95">返回（暫不出此牌）</button>
     </div>
   </div>
 
@@ -140,7 +141,7 @@
       <div class="rounded-2xl bg-white border border-[#DEDAD0] p-3 text-xs text-[#44403C] space-y-2 leading-relaxed">
         <p><strong>1. 基本接牌：</strong>與桌面現牌「同四氣」或「同十二經絡（表裡互通）」即可出牌。</p>
         <p><strong>2. 七情藥對：</strong>手牌湊齊相須（下家+1牌）、相使（自選棄1張）、相畏相殺（跳過下家）或同藥重劑（迴轉）可兩張連出。</p>
-        <p><strong>3. 即時同步：</strong>你的每次出牌與摸牌都會透過 Firebase 即時同步給房內所有好友，AI 補位席位由房主自動代打。</p>
+        <p><strong>3. 即時同步：</strong>你的每次出牌與摸牌都會即時同步給房內所有好友，AI 補位席位由房主自動代打。</p>
       </div>
     </div>
   </div>
@@ -835,7 +836,7 @@
           return { id: p.id, name: p.name, isAI: p.isAI, count, score, isW };
         }).sort((a, b) => a.count - b.count);
 
-        const rankMedals = ["🥇", "🥈", "🥉", "4️⃣"];
+        const rankMedals = ["🥇", "🥈", "🥉", "🎖️"];
         document.getElementById("winRankingsBox").innerHTML = ranked.map((r, idx) => `
           <div class="flex items-center justify-between px-2.5 py-2 rounded-xl border ${r.id === myUid ? "bg-amber-50 border-amber-400" : "bg-[#FAF8F4] border-[#EFECE4]"}">
             <div class="flex items-center gap-2 text-xs font-black text-[#1C1917]">
@@ -968,6 +969,11 @@
         pendingMeridianPlay = null;
         commitMultiPlay(playerIdx, cards, groupKey);
       }
+    };
+
+    window.cancelMeridianPrompt = () => {
+      document.getElementById("meridianModal").classList.add("hidden");
+      pendingMeridianPlay = null;
     };
 
     window.onPlayerDrawClick = () => {
