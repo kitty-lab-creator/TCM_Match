@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="藥對大作戰-多人" />
+  <meta name="theme-color" content="#EAE5D9" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23EAE5D9'/%3E%3Ctext x='90' y='122' font-size='104' text-anchor='middle'%3E%F0%9F%8C%BF%3C/text%3E%3C/svg%3E" />
+  <title>藥對大作戰 · 4人聯機 (TCM Match)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F4F1EA;
+      color: #1C1917;
+      user-select: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .card-scroll::-webkit-scrollbar { width: 4px; }
+    .card-scroll::-webkit-scrollbar-thumb { background: rgba(120, 113, 108, 0.35); border-radius: 9999px; }
+    @keyframes pulseHint { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.02); } }
+    .combo-hint-glow { animation: pulseHint 2.2s ease-in-out infinite; }
+  </style>
+</head>
+<body class="flex flex-col h-[100dvh] w-full max-w-md mx-auto bg-[#F4F1EA] relative">
+
+  <header class="shrink-0 px-2.5 pt-2 pb-1.5 flex items-center justify-between gap-1.5 bg-[#EAE5D9]/90 border-b border-[#DEDAD0]">
+    <div id="turnOrderStrip" class="flex-1 flex items-center justify-start gap-1 text-[11px] font-bold overflow-x-auto no-scrollbar"></div>
+    <div class="flex items-center gap-1 shrink-0">
+      <button onclick="goHomePage()" title="返回主頁面" class="w-7 h-7 rounded-lg bg-white border border-[#DEDAD0] text-[#44403C] text-xs font-extrabold flex items-center justify-center active:scale-95 transition">🏠</button>
+      <button onclick="openLogModal()" title="對戰紀錄" class="w-7 h-7 rounded-lg bg-amber-100 border border-amber-300 text-amber-950 text-xs font-extrabold flex items-center justify-center active:scale-95 transition">📜</button>
+      <button onclick="openRulesModal()" title="玩法說明" class="w-7 h-7 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-950 text-xs font-extrabold flex items-center justify-center active:scale-95 transition">❓</button>
+    </div>
+  </header>
+
+  <main class="shrink-0 px-2.5 pt-1.5 pb-1">
+    <div id="tableRuleBanner" class="hidden"></div>
+    <div id="discardCardWrapper" class="flex items-stretch justify-center min-h-[146px]">
+      <div id="discardCardBox" class="w-full rounded-2xl bg-white border-2 border-stone-300 shadow-sm flex items-center justify-center text-xs font-bold text-[#78716C]">
+        正在連線至好友牌桌...
+      </div>
+    </div>
+
+    <div onclick="openLogModal()" class="mt-1.5 px-2.5 py-1.5 rounded-xl bg-white/95 border border-[#DEDAD0] flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] transition">
+      <div id="statusFeedText" class="text-[11px] font-bold text-[#44403C] truncate flex-1">等待房主發牌同步中...</div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span id="roomTagPill" class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] font-extrabold text-amber-900">房----</span>
+        <span id="turnStatePill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-stone-100 text-stone-700 border border-stone-300">同步中</span>
+      </div>
+    </div>
+  </main>
+
+  <section class="flex-1 flex flex-col min-h-0 px-2.5 pt-1 pb-1">
+    <div class="shrink-0 flex items-center justify-between gap-1 mb-1">
+      <div class="flex items-center gap-1.5">
+        <span id="handHeaderTitle" class="text-xs font-black text-[#1C1917]">手牌 (0)</span>
+        <span id="pairReadyBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-950">0組可連</span>
+      </div>
+      <div class="flex items-center gap-1">
+        <button onclick="sortHandBy('qi')" class="px-1.5 py-1 rounded-md bg-white border border-[#DEDAD0] text-[10px] font-bold text-[#44403C] active:scale-95">依四氣</button>
+        <button onclick="sortHandBy('meridian')" class="px-1.5 py-1 rounded-md bg-white border border-[#DEDAD0] text-[10px] font-bold text-[#44403C] active:scale-95">依經絡</button>
+        <button onclick="sortHandBy('combo')" class="px-1.5 py-1 rounded-md bg-white border border-[#DEDAD0] text-[10px] font-bold text-[#44403C] active:scale-95">依藥對</button>
+      </div>
+    </div>
+
+    <div id="playerHandGrid" class="flex-1 overflow-y-auto card-scroll pt-1.5 pb-1 grid grid-cols-3 gap-1.5 content-start"></div>
+
+    <div id="pairEffectBanner" class="shrink-0 mt-1 px-2.5 py-1.5 rounded-xl bg-white/95 border border-[#DEDAD0] text-[11px] text-[#78716C] leading-snug flex items-center justify-between gap-1.5">
+      <span id="pairEffectText" class="truncate">💡 相須(+1牌) · 相使(免費棄1張) · 相畏相殺(跳過/解毒)</span>
+      <span id="pairEffectTag" class="hidden"></span>
+    </div>
+  </section>
+
+  <footer class="shrink-0 px-2.5 pt-1 pb-2.5 flex items-center gap-2 bg-[#EAE5D9]/80 border-t border-[#DEDAD0]">
+    <button id="playActionBtn" onclick="onPlaySelectedClick()" disabled class="flex-1 h-11 rounded-2xl font-black text-xs px-3 flex items-center justify-center bg-[#D6D3CD] text-white transition">
+      等待連線同步...
+    </button>
+    <button id="footerDrawBtn" onclick="onPlayerDrawClick()" disabled class="h-11 px-3.5 rounded-2xl bg-white border border-[#D6D3CD] text-[#1C1917] font-black text-xs active:scale-95 transition shrink-0">
+      摸牌
+    </button>
+  </footer>
+
+  <div id="toastBox" class="pointer-events-none fixed top-12 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-full bg-[#1C1917]/95 text-white text-xs font-extrabold shadow-lg opacity-0 transition-opacity duration-200 max-w-[90vw] text-center"></div>
+
+  <div id="meridianModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
+    <div class="w-full max-w-xs rounded-3xl bg-[#F4F1EA] border border-[#DEDAD0] p-4 shadow-2xl">
+      <div class="text-center mb-3">
+        <div class="text-sm font-black text-indigo-950">🧭 【引經萬能】指定下家歸經</div>
+        <div class="text-[11px] text-[#57534E] mt-0.5">下一位玩家本回合必須出該組表裡經絡</div>
+      </div>
+      <div class="grid grid-cols-2 gap-2 text-xs font-black">
+        <button onclick="confirmMeridianGroup('肺大腸')" class="p-2.5 rounded-xl bg-white border border-[#DEDAD0] active:scale-95">金組（肺／大腸）</button>
+        <button onclick="confirmMeridianGroup('脾胃')" class="p-2.5 rounded-xl bg-white border border-[#DEDAD0] active:scale-95">土組（脾／胃）</button>
+        <button onclick="confirmMeridianGroup('心小腸')" class="p-2.5 rounded-xl bg-white border border-[#DEDAD0] active:scale-95">火組（心／小腸）</button>
+        <button onclick="confirmMeridianGroup('肝膽')" class="p-2.5 rounded-xl bg-white border border-[#DEDAD0] active:scale-95">木組（肝／膽）</button>
+        <button onclick="confirmMeridianGroup('腎膀胱')" class="p-2.5 rounded-xl bg-white border border-[#DEDAD0] active:scale-95">水組（腎／膀胱）</button>
+        <button onclick="confirmMeridianGroup('心包三焦')" class="p-2.5 rounded-xl bg-white border border-[#DEDAD0] active:scale-95">相火（心包／三焦）</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="logModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3">
+    <div class="w-full max-w-md rounded-3xl bg-[#F4F1EA] border border-[#DEDAD0] p-4 shadow-2xl flex flex-col h-[72dvh]">
+      <div class="flex items-center justify-between mb-2">
+        <div class="text-sm font-black text-[#1C1917]">📜 本局連線對戰紀錄</div>
+        <button onclick="closeLogModal()" class="px-3 py-1.5 rounded-xl bg-white border border-[#DEDAD0] text-xs font-extrabold">關閉</button>
+      </div>
+      <div id="logListContainer" class="flex-1 overflow-y-auto card-scroll space-y-1.5 pr-1 text-xs"></div>
+    </div>
+  </div>
+
+  <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-[#F4F1EA] border border-[#DEDAD0] p-4 shadow-2xl">
+      <div class="flex items-center justify-between mb-2">
+        <div class="text-sm font-black text-[#1C1917]">❓ 4人聯機玩法簡介</div>
+        <button onclick="closeRulesModal()" class="px-3 py-1.5 rounded-xl bg-white border border-[#DEDAD0] text-xs font-extrabold">關閉</button>
+      </div>
+      <div class="rounded-2xl bg-white border border-[#DEDAD0] p-3 text-xs text-[#44403C] space-y-2 leading-relaxed">
+        <p><strong>1. 基本接牌：</strong>與桌面現牌「同四氣」或「同十二經絡（表裡互通）」即可出牌。</p>
+        <p><strong>2. 七情藥對：</strong>手牌湊齊相須（下家+1牌）、相使（隨機棄1張）、相畏相殺（跳過下家）或同藥重劑（迴轉）可兩張連出。</p>
+        <p><strong>3. 即時同步：</strong>你的每次出牌與摸牌都會透過 Firebase 即時同步給房內所有好友，AI 補位席位由房主自動代打。</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="winModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-[#F4F1EA] border border-[#DEDAD0] p-5 text-center shadow-2xl">
+      <div id="winEmoji" class="text-4xl mb-1">🏆</div>
+      <div id="winTitle" class="text-lg font-black text-[#1C1917]">對局結束！</div>
+      <div id="winDesc" class="text-xs text-[#44403C] bg-white border border-[#DEDAD0] rounded-2xl p-3 my-3 leading-relaxed"></div>
+      <button onclick="goHomePage()" class="w-full py-3 rounded-2xl bg-[#1C1917] text-white font-black text-xs active:scale-95 transition">返回主頁面開新房</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, get, set, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBrzl-qjqIKktuZzA2kmr7L-dZlu50-9dY",
+      authDomain: "tcm-match.firebaseapp.com",
+      databaseURL: "https://tcm-match-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "tcm-match",
+      storageBucket: "tcm-match.firebasestorage.app",
+      messagingSenderId: "515830784402",
+      appId: "1:515830784402:web:4d81f3580294d62a18214b"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const QI_STYLE_MAP = {
+      "大寒": { group: "寒", headerBg: "bg-sky-200", text: "text-sky-950", border: "border-sky-500" },
+      "寒": { group: "寒", headerBg: "bg-sky-100", text: "text-sky-900", border: "border-sky-400" },
+      "微寒": { group: "寒", headerBg: "bg-sky-50", text: "text-sky-800", border: "border-sky-300" },
+      "涼": { group: "涼", headerBg: "bg-teal-100", text: "text-teal-900", border: "border-teal-400" },
+      "平": { group: "平", headerBg: "bg-stone-200", text: "text-stone-800", border: "border-stone-400" },
+      "溫": { group: "溫", headerBg: "bg-orange-100", text: "text-orange-900", border: "border-orange-400" },
+      "微溫": { group: "溫", headerBg: "bg-orange-50", text: "text-orange-800", border: "border-orange-300" },
+      "熱": { group: "熱", headerBg: "bg-rose-100", text: "text-rose-900", border: "border-rose-400" },
+      "大熱": { group: "熱", headerBg: "bg-rose-200", text: "text-rose-950", border: "border-rose-500" }
+    };
+
+    const MERIDIAN_TO_GROUP = {
+      "肺": "肺大腸", "大腸": "肺大腸",
+      "脾": "脾胃", "胃": "脾胃",
+      "心": "心小腸", "小腸": "心小腸",
+      "肝": "肝膽", "膽": "肝膽",
+      "腎": "腎膀胱", "膀胱": "腎膀胱",
+      "心包": "心包三焦", "三焦": "心包三焦"
+    };
+
+    const MERIDIAN_GROUP_LABELS = {
+      "肺大腸": "金組（肺／大腸）",
+      "脾胃": "土組（脾／胃）",
+      "心小腸": "火組（心／小腸）",
+      "肝膽": "木組（肝／膽）",
+      "腎膀胱": "水組（腎／膀胱）",
+      "心包三焦": "相火（心包／三焦）"
+    };
+
+    const SEVEN_EMOTION_META = {
+      "相須": { shortPrefix: "須:", tagBg: "bg-amber-100 text-amber-900", effectLabel: "下家+1張" },
+      "相使": { shortPrefix: "使:", tagBg: "bg-emerald-100 text-emerald-900", effectLabel: "加棄1張" },
+      "相畏相殺": { shortPrefix: "畏:", tagBg: "bg-indigo-100 text-indigo-900", effectLabel: "跳過下家" }
+    };
+
+    const HERB_DATABASE = [
+      { name: "麻黃", qi: "溫", taste: "辛、微苦", mainM: "肺", subM: "肺、膀胱", eff: "發汗解表，宣肺平喘", copies: 2, special: null },
+      { name: "苦杏仁", qi: "微溫", taste: "苦", mainM: "肺", subM: "肺、大腸", eff: "降氣止咳平喘，潤腸通便", copies: 2, special: "plus2" },
+      { name: "薄荷", qi: "涼", taste: "辛", mainM: "肺", subM: "肺、肝", eff: "疏散風熱，清利頭目", copies: 2, special: null },
+      { name: "桑葉", qi: "寒", taste: "甘、苦", mainM: "肺", subM: "肺、肝", eff: "疏散風熱，清肺潤燥", copies: 2, special: null },
+      { name: "桔梗", qi: "平", taste: "苦、辛", mainM: "肺", subM: "肺", eff: "宣肺利咽，引藥上行", copies: 2, special: "wild" },
+      { name: "半夏", qi: "溫", taste: "辛", mainM: "肺", subM: "脾、胃、肺", eff: "燥濕化痰，降逆止嘔", copies: 2, special: "plus2" },
+      { name: "天南星", qi: "溫", taste: "苦、辛", mainM: "肺", subM: "肺、肝、脾", eff: "燥濕化痰，祛風止痙", copies: 2, special: "plus4" },
+      { name: "川貝母", qi: "微寒", taste: "苦、甘", mainM: "肺", subM: "肺、心", eff: "清熱潤肺，化痰止咳", copies: 2, special: null },
+      { name: "金銀花", qi: "寒", taste: "甘", mainM: "肺", subM: "肺、心、胃", eff: "清熱解毒，疏散風熱", copies: 2, special: null },
+      { name: "大黃", qi: "寒", taste: "苦", mainM: "大腸", subM: "脾、胃、大腸", eff: "瀉下攻積，清熱瀉火", copies: 2, special: "plus2" },
+      { name: "芒硝", qi: "寒", taste: "鹹、苦", mainM: "大腸", subM: "胃、大腸", eff: "瀉下通便，潤燥軟堅", copies: 2, special: "plus2" },
+      { name: "桃仁", qi: "平", taste: "苦、甘", mainM: "大腸", subM: "心、肝、大腸", eff: "活血祛瘀，潤腸通便", copies: 2, special: null },
+      { name: "人參", qi: "微溫", taste: "甘、微苦", mainM: "脾", subM: "脾、肺、心", eff: "大補元氣（單行獨參+4）", copies: 2, special: "dushen" },
+      { name: "黃芪", qi: "微溫", taste: "甘", mainM: "脾", subM: "脾、肺", eff: "補氣升陽，固表止汗", copies: 2, special: null },
+      { name: "白朮", qi: "溫", taste: "苦、甘", mainM: "脾", subM: "脾、胃", eff: "健脾益氣，燥濕利水", copies: 2, special: null },
+      { name: "茯苓", qi: "平", taste: "甘、淡", mainM: "脾", subM: "心、肺、脾", eff: "利水滲濕，健脾寧心", copies: 2, special: null },
+      { name: "蒼朮", qi: "溫", taste: "辛、苦", mainM: "脾", subM: "脾、胃", eff: "燥濕健脾，祛風散寒", copies: 2, special: null },
+      { name: "厚朴", qi: "溫", taste: "苦、辛", mainM: "脾", subM: "脾、胃、肺", eff: "燥濕消痰，下氣除滿", copies: 2, special: null },
+      { name: "陳皮", qi: "溫", taste: "苦、辛", mainM: "脾", subM: "肺、脾", eff: "理氣健脾，燥濕化痰", copies: 2, special: null },
+      { name: "枳實", qi: "微寒", taste: "苦、辛、酸", mainM: "脾", subM: "脾、胃", eff: "破氣消積，化痰散痞", copies: 2, special: "reverse" },
+      { name: "乾薑", qi: "熱", taste: "辛", mainM: "脾", subM: "脾、胃、腎", eff: "溫中散寒，回陽通脈", copies: 2, special: null },
+      { name: "生薑", qi: "微溫", taste: "辛", mainM: "脾", subM: "肺、脾、胃", eff: "解表散寒，溫中止嘔", copies: 2, special: null },
+      { name: "石膏", qi: "大寒", taste: "辛、甘", mainM: "胃", subM: "肺、胃", eff: "清熱瀉火，除煩止渴", copies: 2, special: null },
+      { name: "知母", qi: "寒", taste: "苦、甘", mainM: "胃", subM: "肺、胃、腎", eff: "清熱瀉火，滋陰潤燥", copies: 2, special: null },
+      { name: "麥冬", qi: "微寒", taste: "甘、微苦", mainM: "胃", subM: "心、肺、胃", eff: "養陰生津，潤肺清心", copies: 2, special: null },
+      { name: "萊菔子", qi: "平", taste: "辛、甘", mainM: "胃", subM: "肺、脾、胃", eff: "消食除脹，降氣化痰", copies: 2, special: null },
+      { name: "桂枝", qi: "溫", taste: "辛、甘", mainM: "心", subM: "心、肺、膀胱", eff: "發汗解肌，溫通經脈", copies: 2, special: null },
+      { name: "甘草", qi: "平", taste: "甘", mainM: "心", subM: "心、肺、脾、胃", eff: "調和諸藥解毒", copies: 3, special: "detox" },
+      { name: "黃連", qi: "寒", taste: "苦", mainM: "心", subM: "心、脾、胃", eff: "清熱燥濕，瀉火解毒", copies: 2, special: null },
+      { name: "連翹", qi: "微寒", taste: "苦", mainM: "心", subM: "肺、心、小腸", eff: "清熱解毒，消腫散結", copies: 2, special: null },
+      { name: "酸棗仁", qi: "平", taste: "甘、酸", mainM: "心", subM: "肝、膽、心", eff: "養心補肝，寧心安神", copies: 2, special: "skip" },
+      { name: "遠志", qi: "溫", taste: "苦、辛", mainM: "心", subM: "心、腎、肺", eff: "寧心安神益智", copies: 2, special: "skip" },
+      { name: "丹參", qi: "微寒", taste: "苦", mainM: "心", subM: "心、肝", eff: "活血祛瘀，通經止痛", copies: 2, special: null },
+      { name: "紅花", qi: "溫", taste: "辛", mainM: "心", subM: "心、肝", eff: "活血通經，散瘀止痛", copies: 2, special: null },
+      { name: "乳香", qi: "溫", taste: "辛、苦", mainM: "心", subM: "心、肝、脾", eff: "活血行氣止痛", copies: 2, special: null },
+      { name: "柴胡", qi: "微寒", taste: "辛、苦", mainM: "肝", subM: "肝、膽、肺", eff: "疏肝解鬱，退熱", copies: 2, special: "reverse" },
+      { name: "白芍", qi: "微寒", taste: "苦、酸", mainM: "肝", subM: "肝、脾", eff: "養血調經，柔肝止痛", copies: 2, special: null },
+      { name: "當歸", qi: "溫", taste: "甘、辛", mainM: "肝", subM: "肝、心、脾", eff: "補血活血，調經止痛", copies: 2, special: null },
+      { name: "川芎", qi: "溫", taste: "辛", mainM: "肝", subM: "肝、膽、心包", eff: "活血行氣，祛風止痛", copies: 2, special: "wild" },
+      { name: "菊花", qi: "微寒", taste: "甘、苦", mainM: "肝", subM: "肺、肝", eff: "散風清熱，平肝明目", copies: 2, special: null },
+      { name: "天麻", qi: "平", taste: "甘", mainM: "肝", subM: "肝", eff: "息風止痙，平抑肝陽", copies: 2, special: null },
+      { name: "鉤藤", qi: "涼", taste: "甘", mainM: "肝", subM: "肝、心包", eff: "息風定驚，清熱平肝", copies: 2, special: null },
+      { name: "吳茱萸", qi: "熱", taste: "辛、苦", mainM: "肝", subM: "肝、脾、胃", eff: "散寒止痛，降逆止嘔", copies: 2, special: "plus2" },
+      { name: "沒藥", qi: "平", taste: "辛、苦", mainM: "肝", subM: "心、肝、脾", eff: "散瘀定痛，消腫生肌", copies: 2, special: null },
+      { name: "熟地黃", qi: "微溫", taste: "甘", mainM: "腎", subM: "肝、腎", eff: "補血滋陰，益精填髓", copies: 2, special: null },
+      { name: "生地黃", qi: "寒", taste: "甘", mainM: "腎", subM: "心、肝、腎", eff: "清熱涼血，養陰生津", copies: 2, special: null },
+      { name: "黃柏", qi: "寒", taste: "苦", mainM: "腎", subM: "腎、膀胱", eff: "清熱燥濕，瀉火除蒸", copies: 2, special: null },
+      { name: "炮附子", qi: "大熱", taste: "辛、甘", mainM: "腎", subM: "心、腎、脾", eff: "回陽救逆，補火助陽", copies: 2, special: "plus4" },
+      { name: "肉桂", qi: "大熱", taste: "辛、甘", mainM: "腎", subM: "腎、脾、心", eff: "補火助陽，引火歸原", copies: 2, special: null },
+      { name: "牛膝", qi: "平", taste: "苦、甘、酸", mainM: "腎", subM: "肝、腎", eff: "逐瘀通經，引血下行", copies: 2, special: "wild" },
+      { name: "澤瀉", qi: "寒", taste: "甘、淡", mainM: "腎", subM: "腎、膀胱", eff: "利水滲濕，泄熱化濁", copies: 2, special: null },
+      { name: "牡蠣", qi: "微寒", taste: "鹹", mainM: "腎", subM: "肝、膽、腎", eff: "重鎮安神（連跳兩位）", copies: 2, special: "skip2" },
+      { name: "羌活", qi: "溫", taste: "辛、苦", mainM: "膀胱", subM: "膀胱、腎", eff: "解表散寒，祛風勝濕", copies: 2, special: null },
+      { name: "獨活", qi: "微溫", taste: "辛、苦", mainM: "膀胱", subM: "腎、膀胱", eff: "祛風除濕，通痺止痛", copies: 2, special: null },
+      { name: "防風", qi: "微溫", taste: "辛、甘", mainM: "膀胱", subM: "膀胱、肝、脾", eff: "祛風解表，勝濕止痛", copies: 2, special: null },
+      { name: "牡丹皮", qi: "微寒", taste: "苦、辛", mainM: "心包", subM: "心、肝、腎", eff: "清熱涼血，活血化瘀", copies: 2, special: null }
+    ];
+
+    const HERB_PAIRS = [
+      { a: "麻黃", b: "桂枝", type: "相須", desc: "發汗解表力倍增" },
+      { a: "石膏", b: "知母", type: "相須", desc: "清熱瀉火、滋陰除煩" },
+      { a: "大黃", b: "芒硝", type: "相須", desc: "瀉熱通便、軟堅潤燥" },
+      { a: "金銀花", b: "連翹", type: "相須", desc: "清熱解毒、疏散風熱" },
+      { a: "羌活", b: "獨活", type: "相須", desc: "上下並治，祛風勝濕" },
+      { a: "乳香", b: "沒藥", type: "相須", desc: "活血行氣、消腫定痛" },
+      { a: "桃仁", b: "紅花", type: "相須", desc: "活血祛瘀通經" },
+      { a: "炮附子", b: "乾薑", type: "相須", desc: "回陽救逆、溫中散寒" },
+      { a: "蒼朮", b: "厚朴", type: "相須", desc: "燥濕運脾、行氣除滿" },
+      { a: "柴胡", b: "白芍", type: "相須", desc: "疏肝解鬱、養血柔肝" },
+      { a: "桑葉", b: "菊花", type: "相須", desc: "疏散風熱、平肝明目" },
+      { a: "天麻", b: "鉤藤", type: "相須", desc: "平肝息風、清熱定驚" },
+      { a: "生地黃", b: "牡丹皮", type: "相須", desc: "清熱涼血、活血散瘀" },
+      { a: "丹參", b: "川芎", type: "相須", desc: "活血化瘀、行氣通脈" },
+      { a: "人參", b: "麥冬", type: "相使", desc: "益氣養陰生津" },
+      { a: "黃芪", b: "當歸", type: "相使", desc: "益氣生血" },
+      { a: "茯苓", b: "白朮", type: "相使", desc: "健脾滲濕" },
+      { a: "陳皮", b: "半夏", type: "相使", desc: "理氣燥濕化痰" },
+      { a: "當歸", b: "川芎", type: "相使", desc: "補血活血、行氣調經" },
+      { a: "肉桂", b: "黃連", type: "相使", desc: "交通心腎、水火既濟" },
+      { a: "麻黃", b: "苦杏仁", type: "相使", desc: "宣肺平喘止咳" },
+      { a: "澤瀉", b: "茯苓", type: "相使", desc: "利水滲濕" },
+      { a: "防風", b: "黃芪", type: "相使", desc: "益氣固表祛風" },
+      { a: "枳實", b: "厚朴", type: "相使", desc: "行氣消積、寬中除滿" },
+      { a: "生薑", b: "半夏", type: "相畏相殺", desc: "生薑殺半夏之毒" },
+      { a: "甘草", b: "炮附子", type: "相畏相殺", desc: "甘草緩附子毒性" },
+      { a: "生薑", b: "天南星", type: "相畏相殺", desc: "生薑制南星燥毒" },
+      { a: "甘草", b: "大黃", type: "相畏相殺", desc: "甘草緩和苦寒峻下" },
+      { a: "黃連", b: "吳茱萸", type: "相畏相殺", desc: "辛開苦降左金丸" },
+      { a: "黃柏", b: "知母", type: "相畏相殺", desc: "滋陰降火" },
+      { a: "桔梗", b: "苦杏仁", type: "相畏相殺", desc: "一升一降制小毒" }
+    ];
+
+    const DETOX_CANCEL_MAP = {
+      "半夏": ["甘草", "生薑"], "天南星": ["甘草", "生薑"], "吳茱萸": ["甘草", "黃連"],
+      "苦杏仁": ["甘草", "桔梗"], "大黃": ["甘草"], "芒硝": ["甘草"], "炮附子": ["甘草"], "人參": ["甘草"]
+    };
+
+    const CONTRA_REBOUND_MAP = {
+      "人參": { counters: ["萊菔子"], label: "十九畏（人參惡萊菔子）" },
+      "炮附子": { counters: ["半夏", "川貝母"], label: "十八反（烏頭反半夏、貝母）" },
+      "半夏": { counters: ["炮附子"], label: "十八反（半夏反烏頭類）" },
+      "天南星": { counters: ["炮附子"], label: "十八反（南星反烏頭類）" }
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const roomCode = params.get("room") || "";
+    const myUid = params.get("uid") || localStorage.getItem("tcm_player_uid") || "";
+    let roomMeta = null;
+    let gameState = null;
+    let selectedIds = [];
+    let pendingMeridianPlay = null;
+    let isHost = false;
+    let aiActionTimer = null;
+    let writingLock = false;
+
+    function showToast(msg) {
+      const box = document.getElementById("toastBox");
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.remove("opacity-0");
+      clearTimeout(box._t);
+      box._t = setTimeout(() => box.classList.add("opacity-0"), 2300);
+    }
+
+    function formatTimeNow() {
+      return new Date().toTimeString().slice(0, 8);
+    }
+
+    function shuffleArray(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      return a;
+    }
+
+    function createDeck() {
+      const deck = [];
+      let uid = 1;
+      for (let i = 0; i < HERB_DATABASE.length; i++) {
+        const h = HERB_DATABASE[i];
+        for (let k = 0; k < (h.copies || 1); k++) {
+          deck.push({ id: `c_${uid++}`, name: h.name, qi: h.qi, taste: h.taste, mainM: h.mainM, subM: h.subM, eff: h.eff, special: h.special || null });
+        }
+      }
+      return shuffleArray(deck);
+    }
+
+    function getCounterAction(playedName, penaltySourceName) {
+      if (!penaltySourceName) return null;
+      const reb = CONTRA_REBOUND_MAP[penaltySourceName];
+      if (reb && reb.counters.includes(playedName)) return { mode: "rebound", label: reb.label };
+      const allowed = DETOX_CANCEL_MAP[penaltySourceName] || ["甘草"];
+      if (allowed.includes(playedName)) return { mode: "cancel", label: playedName === "甘草" ? "調和諸藥" : "相畏相殺" };
+      return null;
+    }
+
+    function getComboRelation(a, b) {
+      if (!a || !b) return null;
+      if (a.name === b.name) return { type: "藥量過峻", desc: "同藥重劑迴轉", isDuplicate: true };
+      for (let i = 0; i < HERB_PAIRS.length; i++) {
+        const p = HERB_PAIRS[i];
+        if ((p.a === a.name && p.b === b.name) || (p.b === a.name && p.a === b.name)) {
+          return { type: p.type, desc: p.desc, isDuplicate: false };
+        }
+      }
+      return null;
+    }
+
+    function findComboInHand(card, hand) {
+      if (!card || !Array.isArray(hand)) return null;
+      for (let i = 0; i < hand.length; i++) {
+        const o = hand[i];
+        if (o.id === card.id) continue;
+        const r = getComboRelation(card, o);
+        if (r && !r.isDuplicate) return { partner: o, type: r.type, desc: r.desc, isDuplicate: false };
+      }
+      for (let i = 0; i < hand.length; i++) {
+        const o = hand[i];
+        if (o.id !== card.id && o.name === card.name) return { partner: o, type: "藥量過峻", desc: "同藥重劑迴轉", isDuplicate: true };
+      }
+      return null;
+    }
+
+    function canPlaySingleCard(card) {
+      if (!card || !gameState || !gameState.topCard) return false;
+      const top = gameState.topCard;
+      if (gameState.penaltyCount > 0) {
+        if (getCounterAction(card.name, top.name)) return true;
+        if (gameState.penaltyKind === "plus2" && card.special === "plus2") return true;
+        if ((gameState.penaltyKind === "plus4" || gameState.penaltyKind === "dushen") && (card.special === "plus4" || card.special === "dushen")) return true;
+        return false;
+      }
+      if (card.special === "wild") return true;
+      if (gameState.targetMeridianGroup) return MERIDIAN_TO_GROUP[card.mainM] === gameState.targetMeridianGroup;
+      const cg = (QI_STYLE_MAP[card.qi] || { group: card.qi }).group;
+      const tg = (QI_STYLE_MAP[top.qi] || { group: top.qi }).group;
+      if (cg === tg) return true;
+      return (MERIDIAN_TO_GROUP[card.mainM] || card.mainM) === (MERIDIAN_TO_GROUP[top.mainM] || top.mainM);
+    }
+
+    function canPlayPairCards(a, b) {
+      if (!a || !b || a.id === b.id) return false;
+      const rel = getComboRelation(a, b);
+      if (!rel) return false;
+      if (gameState.penaltyCount > 0) {
+        const top = gameState.topCard;
+        return Boolean(getCounterAction(a.name, top.name) && getCounterAction(b.name, top.name));
+      }
+      if (rel.isDuplicate) return true;
+      return canPlaySingleCard(a) || canPlaySingleCard(b);
+    }
+
+    function drawCardsFromState(g, count) {
+      const drawn = [];
+      let deck = Array.isArray(g.deck) ? g.deck.slice() : [];
+      for (let i = 0; i < count; i++) {
+        if (deck.length === 0) deck = createDeck();
+        if (deck.length > 0) drawn.push(deck.pop());
+      }
+      g.deck = deck;
+      return drawn;
+    }
+
+    function getMyIndex() {
+      if (!gameState || !Array.isArray(gameState.players)) return -1;
+      return gameState.players.findIndex(p => p.id === myUid);
+    }
+
+    function getNextIdx(g, curIdx, step = 1) {
+      const n = g.players.length;
+      return ((curIdx + g.direction * step) % n + n) % n;
+    }
+
+    function getPrevIdx(g, curIdx) {
+      const n = g.players.length;
+      return ((curIdx - g.direction) % n + n) % n;
+    }
+
+    async function hostInitializeGame(roomData) {
+      const playersList = Object.values(roomData.players || {}).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0)).slice(0, 4);
+      const deck = createDeck();
+      const players = playersList.map(p => ({
+        id: p.id,
+        name: p.name,
+        short: (p.name || "醫").slice(0, 2),
+        isAI: Boolean(p.isAI),
+        hand: deck.splice(-10, 10)
+      }));
+      let firstCard = null;
+      for (let i = deck.length - 1; i >= 0; i--) {
+        if (!deck[i].special) { firstCard = deck.splice(i, 1)[0]; break; }
+      }
+      if (!firstCard) firstCard = deck.pop();
+      const initPayload = {
+        deck,
+        players,
+        topCard: firstCard,
+        turnIndex: 0,
+        direction: 1,
+        penaltyCount: 0,
+        penaltyKind: "",
+        targetMeridianGroup: "",
+        winnerId: "",
+        winnerName: "",
+        lastAction: `開局【${firstCard.name}】（${firstCard.qi} · ${firstCard.mainM}經）`,
+        logs: [{ text: `開局【${firstCard.name}】，輪到 ${players[0].name} 出牌`, time: formatTimeNow() }],
+        updatedAt: Date.now()
+      };
+      await set(ref(db, `rooms/${roomCode}/game`), initPayload);
+    }
+
+    async function commitMultiPlay(playerIdx, cardsToPlay, chosenMeridianGroup = "") {
+      if (writingLock || !gameState) return;
+      writingLock = true;
+      try {
+        const g = JSON.parse(JSON.stringify(gameState));
+        const player = g.players[playerIdx];
+        const prevTop = g.topCard;
+        const playIds = new Set(cardsToPlay.map(c => c.id));
+        player.hand = (player.hand || []).filter(c => !playIds.has(c.id));
+
+        const isPair = cardsToPlay.length === 2;
+        const primary = cardsToPlay[0];
+        const secondary = isPair ? cardsToPlay[1] : null;
+        const rel = isPair ? getComboRelation(primary, secondary) : null;
+        g.targetMeridianGroup = "";
+
+        const wasPenalty = g.penaltyCount > 0;
+        const counterInfo = (wasPenalty && prevTop) ? getCounterAction(primary.name, prevTop.name) : null;
+        let skipSteps = 0;
+        let note = "";
+
+        if (wasPenalty && counterInfo) {
+          const amt = g.penaltyCount;
+          g.penaltyCount = 0;
+          g.penaltyKind = "";
+          if (rel && rel.isDuplicate) g.direction *= -1;
+          if (counterInfo.mode === "rebound") {
+            const attIdx = getPrevIdx(g, playerIdx);
+            const drawn = drawCardsFromState(g, amt);
+            g.players[attIdx].hand = (g.players[attIdx].hand || []).concat(drawn);
+            note = `💥 ${counterInfo.label}！+${amt} 反彈給【${g.players[attIdx].name}】`;
+          } else {
+            note = `🛡️【${counterInfo.label}】取消 +${amt} 罰抽`;
+          }
+        } else if (wasPenalty) {
+          if (primary.special === "dushen" || primary.special === "plus4") g.penaltyCount += 4;
+          else if (primary.special === "plus2") g.penaltyCount += 2;
+          note = `疊加罰抽至 +${g.penaltyCount}`;
+        } else if (rel && rel.isDuplicate) {
+          g.direction *= -1;
+          if (primary.special === "dushen") {
+            g.penaltyCount += 4; g.penaltyKind = "dushen";
+            note = `雙人參【藥量過峻迴轉＋獨參+4】`;
+          } else {
+            note = `同藥重劑【藥量過峻】方向迴轉`;
+          }
+        } else if (rel) {
+          if (rel.type === "相須") {
+            const nxt = g.players[getNextIdx(g, playerIdx, 1)];
+            const drawn = drawCardsFromState(g, 1);
+            nxt.hand = (nxt.hand || []).concat(drawn);
+            note = `七情【相須】${nxt.name} 多摸 1 張`;
+          } else if (rel.type === "相使") {
+            if (player.hand.length > 0) {
+              const dropIdx = player.hand.findIndex(c => !c.special);
+              const removed = player.hand.splice(dropIdx !== -1 ? dropIdx : 0, 1)[0];
+              note = `七情【相使】免費多棄【${removed.name}】`;
+            }
+          } else if (rel.type === "相畏相殺") {
+            skipSteps = 1;
+            note = `七情【相畏相殺】跳過下家`;
+          }
+        } else {
+          if (primary.special === "dushen") { g.penaltyCount += 4; g.penaltyKind = "dushen"; note = `單行【獨參湯 +4】`; }
+          else if (primary.special === "plus4") { g.penaltyCount += 4; g.penaltyKind = "plus4"; note = `峻烈重劑 +4`; }
+          else if (primary.special === "plus2") { g.penaltyCount += 2; g.penaltyKind = "plus2"; note = `攻邪小毒 +2`; }
+          else if (primary.special === "skip") { skipSteps = 1; note = `寧心安神，跳過下家`; }
+          else if (primary.special === "skip2") { skipSteps = 2; note = `重鎮安神，連跳兩位`; }
+          else if (primary.special === "reverse") { g.direction *= -1; note = `疏肝調氣，方向迴轉`; }
+          else if (primary.special === "wild") {
+            const groups = Object.keys(MERIDIAN_GROUP_LABELS);
+            g.targetMeridianGroup = chosenMeridianGroup || groups[Math.floor(Math.random() * groups.length)];
+            note = `引經萬能，指定【${MERIDIAN_GROUP_LABELS[g.targetMeridianGroup]}】`;
+          }
+        }
+
+        g.topCard = primary;
+        const msg = isPair
+          ? `${player.name} 連出【${primary.name}＋${secondary.name}】${note ? " → " + note : ""}`
+          : `${player.name} 出【${primary.name}】${note ? " → " + note : ""}`;
+        g.lastAction = msg;
+        g.logs = [{ text: msg, time: formatTimeNow() }].concat((g.logs || []).slice(0, 39));
+
+        if (player.hand.length === 0) {
+          g.winnerId = player.id;
+          g.winnerName = player.name;
+        } else {
+          g.turnIndex = getNextIdx(g, playerIdx, 1 + skipSteps);
+        }
+        g.updatedAt = Date.now();
+        selectedIds = [];
+        await update(ref(db, `rooms/${roomCode}/game`), g);
+      } catch (e) {
+        showToast("同步出牌失敗，請確認網路連線");
+      } finally {
+        writingLock = false;
+      }
+    }
+
+    async function commitMultiDraw(playerIdx) {
+      if (writingLock || !gameState) return;
+      writingLock = true;
+      try {
+        const g = JSON.parse(JSON.stringify(gameState));
+        const player = g.players[playerIdx];
+        let count = 1;
+        let msg = "";
+        if (g.penaltyCount > 0) {
+          count = g.penaltyCount;
+          g.penaltyCount = 0;
+          g.penaltyKind = "";
+          msg = `⚠️ ${player.name} 受罰摸了 ${count} 張`;
+        } else {
+          msg = `🌿 ${player.name} 摸了 1 張牌`;
+        }
+        g.targetMeridianGroup = "";
+        const drawn = drawCardsFromState(g, count);
+        player.hand = (player.hand || []).concat(drawn);
+        g.lastAction = msg;
+        g.logs = [{ text: msg, time: formatTimeNow() }].concat((g.logs || []).slice(0, 39));
+        g.turnIndex = getNextIdx(g, playerIdx, 1);
+        g.updatedAt = Date.now();
+        selectedIds = [];
+        await update(ref(db, `rooms/${roomCode}/game`), g);
+      } catch (e) {
+        showToast("同步摸牌失敗，請重試");
+      } finally {
+        writingLock = false;
+      }
+    }
+
+    function maybeRunHostAI() {
+      clearTimeout(aiActionTimer);
+      if (!isHost || !gameState || gameState.winnerId) return;
+      const curPlayer = gameState.players[gameState.turnIndex];
+      if (!curPlayer || !curPlayer.isAI) return;
+      aiActionTimer = setTimeout(() => {
+        if (!gameState || gameState.winnerId) return;
+        const idx = gameState.turnIndex;
+        const p = gameState.players[idx];
+        if (!p || !p.isAI) return;
+        const hand = p.hand || [];
+        if (gameState.penaltyCount === 0) {
+          for (let i = 0; i < hand.length; i++) {
+            for (let j = i + 1; j < hand.length; j++) {
+              if (canPlayPairCards(hand[i], hand[j])) {
+                const ordered = canPlaySingleCard(hand[i]) ? [hand[i], hand[j]] : [hand[j], hand[i]];
+                commitMultiPlay(idx, ordered);
+                return;
+              }
+            }
+          }
+        }
+        const valid = hand.filter(c => canPlaySingleCard(c));
+        if (valid.length > 0) {
+          commitMultiPlay(idx, [valid[0]]);
+        } else {
+          commitMultiDraw(idx);
+        }
+      }, 1100);
+    }
+
+    function getCardSpecialBadgeHtml(c, isLarge) {
+      if (!c.special) return "";
+      const base = isLarge ? "text-[10px] font-black px-2 py-0.5 rounded-md " : "text-[8px] font-black px-1 py-0.2 rounded ";
+      if (c.special === "dushen") return `<span class="${base}bg-[#1C1917] text-amber-300">獨參+4</span>`;
+      if (c.special === "detox") return `<span class="${base}bg-emerald-700 text-white">🛡️調和</span>`;
+      if (c.special === "plus4") return `<span class="${base}bg-[#1C1917] text-amber-300">+4</span>`;
+      if (c.special === "plus2") return `<span class="${base}bg-stone-800 text-white">+2</span>`;
+      if (c.special === "skip") return `<span class="${base}bg-stone-700 text-white">安神</span>`;
+      if (c.special === "skip2") return `<span class="${base}bg-indigo-900 text-amber-200">跳2</span>`;
+      if (c.special === "reverse") return `<span class="${base}bg-purple-700 text-white">迴轉</span>`;
+      if (c.special === "wild") return `<span class="${base}bg-indigo-700 text-white">引經</span>`;
+      return "";
+    }
+
+    function renderAll() {
+      if (!gameState) return;
+      const myIdx = getMyIndex();
+      const me = myIdx >= 0 ? gameState.players[myIdx] : null;
+      const myHand = me && Array.isArray(me.hand) ? me.hand : [];
+      const isMyTurn = myIdx === gameState.turnIndex && !gameState.winnerId;
+      const top = gameState.topCard;
+
+      document.getElementById("roomTagPill").textContent = `房${roomCode}`;
+      document.getElementById("statusFeedText").textContent = gameState.lastAction || "";
+
+      const orderStrip = document.getElementById("turnOrderStrip");
+      const n = gameState.players.length;
+      const seqHtml = [];
+      for (let step = 0; step < n; step++) {
+        const idx = getNextIdx(gameState, gameState.turnIndex, step);
+        const p = gameState.players[idx];
+        const isMe = p.id === myUid;
+        const cnt = (p.hand || []).length;
+        let cls = "px-2 py-0.5 rounded-lg border shrink-0 ";
+        if (step === 0) cls += isMe ? "bg-amber-300 border-amber-500 text-[#1C1917] font-black" : "bg-stone-800 border-stone-900 text-white font-black";
+        else cls += "bg-white border-[#DEDAD0] text-[#57534E]";
+        seqHtml.push(`<span class="${cls}">${p.short}${p.isAI ? "·AI" : ""}:${cnt}</span>`);
+        if (step < n - 1) seqHtml.push(`<span class="text-[#78716C] font-black shrink-0">➔</span>`);
+      }
+      orderStrip.innerHTML = seqHtml.join("");
+
+      const turnPill = document.getElementById("turnStatePill");
+      const curP = gameState.players[gameState.turnIndex];
+      if (isMyTurn) {
+        turnPill.textContent = "你的回合";
+        turnPill.className = "text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 border border-emerald-300";
+      } else {
+        turnPill.textContent = `${curP ? curP.name : "對手"}回合`;
+        turnPill.className = "text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300";
+      }
+
+      const banner = document.getElementById("tableRuleBanner");
+      if (gameState.penaltyCount > 0) {
+        banner.className = "mb-1.5 px-2.5 py-1 rounded-lg text-center text-[11px] font-extrabold border bg-rose-100 border-rose-300 text-rose-800 block";
+        banner.textContent = `⚠️ 累積罰抽 +${gameState.penaltyCount} 張（可疊加、解毒反制或受罰摸牌）`;
+      } else if (gameState.targetMeridianGroup) {
+        banner.className = "mb-1.5 px-2.5 py-1 rounded-lg text-center text-[11px] font-extrabold border bg-indigo-100 border-indigo-300 text-indigo-800 block";
+        banner.textContent = `🧭 指定下家出【${MERIDIAN_GROUP_LABELS[gameState.targetMeridianGroup]}】`;
+      } else {
+        banner.className = "hidden";
+      }
+
+      const box = document.getElementById("discardCardBox");
+      if (top) {
+        const st = QI_STYLE_MAP[top.qi] || QI_STYLE_MAP["平"];
+        box.className = `w-full rounded-2xl bg-white border-2 ${st.border} shadow-sm flex flex-col justify-between overflow-hidden`;
+        box.innerHTML = `
+          <div class="${st.headerBg} px-3 py-1.5 flex items-center justify-between border-b border-black/5">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-black ${st.text}">${top.qi}</span>
+              <span class="text-[11px] font-extrabold bg-white/95 px-2 py-0.5 rounded-md border border-black/10 text-[#1C1917]">主歸：${top.mainM}經</span>
+            </div>
+            <div>${getCardSpecialBadgeHtml(top, true)}</div>
+          </div>
+          <div class="px-3 py-2 text-center flex-1 flex flex-col justify-center">
+            <div class="text-2xl font-black tracking-wide text-[#1C1917]">${top.name}</div>
+            <div class="text-xs font-extrabold text-[#44403C] mt-1">五味：${top.taste}</div>
+            <div class="text-[11px] text-[#57534E] mt-0.5 truncate">${top.eff}</div>
+          </div>
+          <div class="px-3 py-1.5 bg-[#FAF8F4] border-t border-[#EFECE4] flex items-center justify-between text-[11px] text-[#78716C] font-bold">
+            <span>歸經：${top.subM}</span>
+            <span>剩餘牌堆 ${ (gameState.deck || []).length } 張</span>
+          </div>
+        `;
+      }
+
+      document.getElementById("handHeaderTitle").textContent = `手牌 (${myHand.length})`;
+      const countedPairs = new Set();
+      for (let i = 0; i < myHand.length; i++) {
+        for (let j = i + 1; j < myHand.length; j++) {
+          if (getComboRelation(myHand[i], myHand[j])) countedPairs.add([myHand[i].name, myHand[j].name].sort().join("+"));
+        }
+      }
+      document.getElementById("pairReadyBadge").textContent = `${countedPairs.size}組可連`;
+
+      const firstSel = selectedIds[0] ? myHand.find(c => c.id === selectedIds[0]) : null;
+      document.getElementById("playerHandGrid").innerHTML = myHand.map(c => {
+        const st = QI_STYLE_MAP[c.qi] || QI_STYLE_MAP["平"];
+        const isSel = selectedIds.includes(c.id);
+        const playable = canPlaySingleCard(c) || (firstSel && !isSel && canPlayPairCards(firstSel, c));
+        const comboInfo = findComboInHand(c, myHand);
+        let hintPill = "";
+        if (comboInfo && comboInfo.partner) {
+          hintPill = comboInfo.isDuplicate
+            ? `<span class="text-[8px] font-black px-1 rounded bg-purple-100 text-purple-800">重劑</span>`
+            : `<span class="text-[8px] font-black px-1 rounded ${SEVEN_EMOTION_META[comboInfo.type].tagBg}">${SEVEN_EMOTION_META[comboInfo.type].shortPrefix}${comboInfo.partner.name}</span>`;
+        }
+        const cls = `rounded-xl bg-white ${isSel ? "border-[3px] border-[#1C1917] -translate-y-1 shadow-md" : `border-2 ${st.border}`} flex flex-col justify-between overflow-hidden cursor-pointer transition min-h-[82px] ${firstSel && !isSel && canPlayPairCards(firstSel, c) ? "ring-2 ring-amber-400 combo-hint-glow" : (!playable && isMyTurn ? "opacity-55" : "")}`;
+        return `
+          <div onclick="window.onHandCardClick('${c.id}')" class="${cls}">
+            <div class="${st.headerBg} px-1.5 py-0.5 flex items-center justify-between">
+              <span class="text-[9px] font-black ${st.text}">${c.qi}</span>
+              <span class="text-[8px] font-extrabold bg-white/90 px-1 rounded text-[#1C1917]">${c.mainM}</span>
+            </div>
+            <div class="px-1 py-1 text-center flex-1 flex flex-col justify-center items-center">
+              <div class="text-sm font-black text-[#1C1917]">${c.name}</div>
+              <div class="flex flex-wrap items-center justify-center gap-0.5 mt-0.5">${getCardSpecialBadgeHtml(c, false)}${hintPill}</div>
+            </div>
+            <div class="px-1 py-0.5 bg-[#FAF8F4] border-t border-[#EFECE4] text-center text-[8px] text-[#78716C] font-bold truncate">${c.taste}</div>
+          </div>
+        `;
+      }).join("");
+
+      const playBtn = document.getElementById("playActionBtn");
+      const drawBtn = document.getElementById("footerDrawBtn");
+      drawBtn.disabled = !isMyTurn;
+      if (gameState.penaltyCount > 0 && isMyTurn) {
+        drawBtn.textContent = `受罰摸${gameState.penaltyCount}`;
+        drawBtn.className = "h-11 px-3.5 rounded-2xl bg-rose-600 text-white font-black text-xs active:scale-95 transition shrink-0";
+      } else {
+        drawBtn.textContent = "摸牌";
+        drawBtn.className = "h-11 px-3.5 rounded-2xl bg-white border border-[#D6D3CD] text-[#1C1917] font-black text-xs active:scale-95 transition shrink-0";
+      }
+
+      if (!isMyTurn) {
+        playBtn.disabled = true;
+        playBtn.className = "flex-1 h-11 rounded-2xl font-black text-xs px-3 flex items-center justify-center bg-[#D6D3CD] text-white";
+        playBtn.textContent = `等待 ${curP ? curP.name : "好友"} 出牌...`;
+      } else if (selectedIds.length === 0) {
+        playBtn.disabled = true;
+        playBtn.className = "flex-1 h-11 rounded-2xl font-black text-xs px-3 flex items-center justify-center bg-[#D6D3CD] text-white";
+        playBtn.textContent = "請點選可出的藥牌";
+      } else if (selectedIds.length === 1) {
+        const c1 = myHand.find(c => c.id === selectedIds[0]);
+        const ok = c1 && canPlaySingleCard(c1);
+        playBtn.disabled = !ok;
+        playBtn.className = ok
+          ? "flex-1 h-11 rounded-2xl font-black text-xs px-3 flex items-center justify-center bg-[#1C1917] text-white shadow-md active:scale-95 transition"
+          : "flex-1 h-11 rounded-2xl font-black text-xs px-3 flex items-center justify-center bg-[#D6D3CD] text-white";
+        playBtn.textContent = ok ? `打出【${c1.name}】` : `【${c1 ? c1.name : ""}】目前無法接牌`;
+      } else {
+        const c1 = myHand.find(c => c.id === selectedIds[0]);
+        const c2 = myHand.find(c => c.id === selectedIds[1]);
+        const rel = c1 && c2 ? getComboRelation(c1, c2) : null;
+        playBtn.disabled = !rel;
+        playBtn.className = rel
+          ? "flex-1 h-11 rounded-2xl font-black text-xs px-3 flex items-center justify-center bg-amber-600 text-white shadow-md active:scale-95 transition"
+          : "flex-1 h-11 rounded-2xl font-black text-xs px-3 flex items-center justify-center bg-[#D6D3CD] text-white";
+        playBtn.textContent = rel ? `連出【${c1.name}＋${c2.name}】（${rel.type}）` : "無法組成藥對";
+      }
+
+      if (gameState.winnerId) {
+        const isMeWin = gameState.winnerId === myUid;
+        document.getElementById("winEmoji").textContent = isMeWin ? "🏆" : "🌿";
+        document.getElementById("winTitle").textContent = isMeWin ? "恭喜你奪得第一！" : `${gameState.winnerName} 率先出完！`;
+        document.getElementById("winDesc").textContent = isMeWin
+          ? "你在 4 人好友跨國對戰中勝出，四氣歸經與七情配伍運用得太精彩了！"
+          : `這局由【${gameState.winnerName}】拔得頭籌，返回大廳再跟朋友來一局吧！`;
+        document.getElementById("winModal").classList.remove("hidden");
+      }
+    }
+
+    window.onHandCardClick = (cardId) => {
+      const myIdx = getMyIndex();
+      if (!gameState || gameState.winnerId || myIdx !== gameState.turnIndex) return;
+      const myHand = gameState.players[myIdx].hand || [];
+      const clicked = myHand.find(c => c.id === cardId);
+      if (!clicked) return;
+      const pos = selectedIds.indexOf(cardId);
+      if (pos !== -1) { selectedIds.splice(pos, 1); renderAll(); return; }
+      if (selectedIds.length === 1) {
+        const first = myHand.find(c => c.id === selectedIds[0]);
+        if (first && canPlayPairCards(first, clicked)) { selectedIds = [first.id, clicked.id]; renderAll(); return; }
+      }
+      selectedIds = [cardId];
+      renderAll();
+    };
+
+    window.onPlaySelectedClick = () => {
+      const myIdx = getMyIndex();
+      if (!gameState || gameState.winnerId || myIdx !== gameState.turnIndex) return;
+      const myHand = gameState.players[myIdx].hand || [];
+      const cards = selectedIds.map(id => myHand.find(c => c.id === id)).filter(Boolean);
+      if (cards.length === 1) {
+        if (!canPlaySingleCard(cards[0])) return;
+        if (cards[0].special === "wild" && gameState.penaltyCount === 0) {
+          pendingMeridianPlay = { playerIdx: myIdx, cards };
+          document.getElementById("meridianModal").classList.remove("hidden");
+          return;
+        }
+        commitMultiPlay(myIdx, cards);
+      } else if (cards.length === 2 && canPlayPairCards(cards[0], cards[1])) {
+        const ordered = canPlaySingleCard(cards[0]) ? [cards[0], cards[1]] : [cards[1], cards[0]];
+        commitMultiPlay(myIdx, ordered);
+      }
+    };
+
+    window.confirmMeridianGroup = (groupKey) => {
+      document.getElementById("meridianModal").classList.add("hidden");
+      if (pendingMeridianPlay) {
+        const { playerIdx, cards } = pendingMeridianPlay;
+        pendingMeridianPlay = null;
+        commitMultiPlay(playerIdx, cards, groupKey);
+      }
+    };
+
+    window.onPlayerDrawClick = () => {
+      const myIdx = getMyIndex();
+      if (!gameState || gameState.winnerId || myIdx !== gameState.turnIndex) return;
+      commitMultiDraw(myIdx);
+    };
+
+    window.sortHandBy = (mode) => {
+      const myIdx = getMyIndex();
+      if (!gameState || myIdx < 0) return;
+      const hand = gameState.players[myIdx].hand || [];
+      if (mode === "qi") {
+        const o = { "大寒": 0, "寒": 1, "微寒": 2, "涼": 3, "平": 4, "微溫": 5, "溫": 6, "熱": 7, "大熱": 8 };
+        hand.sort((a, b) => (o[a.qi] ?? 9) - (o[b.qi] ?? 9));
+      } else if (mode === "meridian") {
+        const m = { "肺大腸": 1, "脾胃": 2, "心小腸": 3, "肝膽": 4, "腎膀胱": 5, "心包三焦": 6 };
+        hand.sort((a, b) => (m[MERIDIAN_TO_GROUP[a.mainM]] || 9) - (m[MERIDIAN_TO_GROUP[b.mainM]] || 9));
+      } else {
+        hand.sort((a, b) => (findComboInHand(a, hand) ? 0 : 1) - (findComboInHand(b, hand) ? 0 : 1));
+      }
+      renderAll();
+    };
+
+    window.openLogModal = () => {
+      const box = document.getElementById("logListContainer");
+      const logs = (gameState && gameState.logs) ? gameState.logs : [];
+      box.innerHTML = logs.map(item => `
+        <div class="px-3 py-2 rounded-xl bg-white border border-[#DEDAD0] flex items-start justify-between gap-2">
+          <span class="text-[#1C1917]">${item.text}</span>
+          <span class="text-[10px] text-[#78716C] shrink-0">${item.time || ""}</span>
+        </div>
+      `).join("");
+      document.getElementById("logModal").classList.remove("hidden");
+    };
+    window.closeLogModal = () => document.getElementById("logModal").classList.add("hidden");
+    window.openRulesModal = () => document.getElementById("rulesModal").classList.remove("hidden");
+    window.closeRulesModal = () => document.getElementById("rulesModal").classList.add("hidden");
+    window.goHomePage = () => { window.location.href = "index.html"; };
+
+    async function boot() {
+      if (!roomCode) {
+        showToast("未偵測到房間代碼，即將返回大廳...");
+        setTimeout(() => window.goHomePage(), 1200);
+        return;
+      }
+      try {
+        const roomSnap = await get(ref(db, `rooms/${roomCode}`));
+        if (!roomSnap.exists()) {
+          showToast("找不到房間，請返回大廳重新建立");
+          return;
+        }
+        roomMeta = roomSnap.val();
+        isHost = roomMeta.hostId === myUid;
+        if (!roomMeta.game && isHost) {
+          await hostInitializeGame(roomMeta);
+        }
+        onValue(ref(db, `rooms/${roomCode}/game`), (snap) => {
+          const val = snap.val();
+          if (!val) return;
+          gameState = val;
+          renderAll();
+          maybeRunHostAI();
+        });
+      } catch (e) {
+        showToast("連線失敗，請檢查網路或 Firebase 規則");
+      }
+    }
+
+    boot();
+  </script>
+</body>
+</html>
