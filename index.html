@@ -230,7 +230,7 @@
       try {
         diff = localStorage.getItem("tcm_selected_difficulty") || "easy";
       } catch (e) {}
-      window.location.href = `tcm_uno_game.html?mode=solo&diff=${encodeURIComponent(diff)}`;
+      window.location.href = `tcm_match.html?mode=solo&diff=${encodeURIComponent(diff)}`;
     };
 
     window.copyRoomCode = () => {
@@ -323,7 +323,7 @@
           clearInterval(countdownTimer);
           showToast("對局開始！正在進入牌桌...");
           setTimeout(() => {
-            window.location.href = `tcm_uno_game.html?mode=multi&room=${encodeURIComponent(roomCode)}&uid=${encodeURIComponent(currentPlayerId)}`;
+            window.location.href = `tcm_match.html?mode=multi&room=${encodeURIComponent(roomCode)}&uid=${encodeURIComponent(currentPlayerId)}`;
           }, 500);
         }
       });
