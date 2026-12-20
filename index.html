@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="藥對大作戰" />
+  <meta name="theme-color" content="#EAE5D9" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23EAE5D9'/%3E%3Ctext x='90' y='122' font-size='104' text-anchor='middle'%3E%F0%9F%8C%BF%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23EAE5D9'/%3E%3Ctext x='90' y='122' font-size='104' text-anchor='middle'%3E%F0%9F%8C%BF%3C/text%3E%3C/svg%3E" />
+  <title>藥對大作戰 (TCM Match)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F4F1EA;
+      color: #1C1917;
+      user-select: none;
+    }
+    .herbal-bg {
+      background-image: radial-gradient(rgba(180, 140, 80, 0.12) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+  </style>
+</head>
+<body class="herbal-bg flex flex-col items-center justify-center min-h-[100dvh] w-full max-w-md mx-auto px-4 py-6 relative">
+
+  <div class="w-full flex flex-col items-center text-center mb-6">
+    <div class="w-20 h-20 rounded-3xl bg-[#EAE5D9] border-2 border-amber-300 shadow-sm flex items-center justify-center text-5xl mb-3">
+      🌿
+    </div>
+    <h1 class="text-2xl font-black tracking-wide text-[#1C1917]">藥對大作戰</h1>
+    <p class="text-xs font-bold text-[#57534E] mt-1">TCM Match · 四氣歸經 × 七情藥對</p>
+    <div class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 border border-amber-300 text-xs font-extrabold text-amber-950">
+      <span>🏆 生涯累計醫道積分：</span>
+      <span id="careerScoreText">0 分</span>
+    </div>
+  </div>
+
+  <div class="w-full space-y-3.5">
+    <button onclick="startSoloGame()" class="w-full text-left rounded-3xl bg-white border-2 border-[#DEDAD0] hover:border-amber-400 p-4 shadow-sm active:scale-[0.98] transition flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-100 border border-emerald-300 flex items-center justify-center text-2xl shrink-0">
+          🧘
+        </div>
+        <div>
+          <div class="text-base font-black text-[#1C1917]">單人模式（AI 對戰）</div>
+          <div class="text-[11px] font-bold text-[#78716C] mt-0.5">離線隨時開局 · 挑戰歷代醫家 AI</div>
+        </div>
+      </div>
+      <span class="text-lg font-black text-amber-700 shrink-0">➔</span>
+    </button>
+
+    <button onclick="openMultiModal()" class="w-full text-left rounded-3xl bg-white border-2 border-amber-300 hover:border-amber-500 p-4 shadow-sm active:scale-[0.98] transition flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-amber-100 border border-amber-300 flex items-center justify-center text-2xl shrink-0">
+          👥
+        </div>
+        <div>
+          <div class="text-base font-black text-[#1C1917]">和朋友對戰（4人房）</div>
+          <div class="text-[11px] font-bold text-[#78716C] mt-0.5">3 分鐘內輸入 4 位代碼 · 不足 4 人 AI 補上</div>
+        </div>
+      </div>
+      <span class="text-lg font-black text-amber-700 shrink-0">➔</span>
+    </button>
+  </div>
+
+  <div class="w-full mt-6 flex items-center justify-center gap-2 text-[11px] font-bold text-[#78716C]">
+    <button onclick="openRulesPreview()" class="px-3 py-1.5 rounded-xl bg-white/80 border border-[#DEDAD0] text-[#44403C] active:scale-95 transition">❓ 玩法說明</button>
+  </div>
+
+  <div id="multiModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-[#F4F1EA] border border-[#DEDAD0] p-4 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div class="text-sm font-black text-[#1C1917]">👥 和朋友對戰（最多 4 人）</div>
+        <button onclick="closeMultiModal()" class="px-2.5 py-1 rounded-xl bg-white border border-[#DEDAD0] text-xs font-extrabold">關閉</button>
+      </div>
+
+      <div id="lobbyEntryView" class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-black text-[#57534E] mb-1">你的暱稱</label>
+          <input id="playerNameInput" type="text" maxlength="8" placeholder="例如：小華" class="w-full px-3 py-2.5 rounded-xl bg-white border border-[#DEDAD0] text-sm font-bold focus:outline-none focus:border-amber-500" />
+        </div>
+
+        <button onclick="createRoom()" class="w-full py-3 rounded-2xl bg-[#1C1917] text-white font-black text-xs shadow-sm active:scale-95 transition">
+          ✨ 建立新房間（產生 4 位代碼 · 倒數 3 分鐘）
+        </button>
+
+        <div class="flex items-center gap-2 text-[10px] font-bold text-[#78716C]">
+          <div class="flex-1 h-px bg-[#DEDAD0]"></div>
+          <span>或輸入朋友的 4 位數字代碼</span>
+          <div class="flex-1 h-px bg-[#DEDAD0]"></div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input id="joinCodeInput" type="tel" maxlength="4" inputmode="numeric" placeholder="4位代碼" class="flex-1 px-3 py-2.5 rounded-xl bg-white border border-[#DEDAD0] text-center text-base font-black tracking-[0.25em] focus:outline-none focus:border-amber-500" />
+          <button onclick="joinRoom()" class="px-4 py-2.5 rounded-xl bg-amber-500 text-white font-black text-xs active:scale-95 transition shrink-0">加入房間</button>
+        </div>
+
+        <div id="lobbyErrorMsg" class="hidden text-center text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl py-1.5 px-2"></div>
+      </div>
+
+      <div id="lobbyWaitView" class="hidden space-y-3">
+        <div class="rounded-2xl bg-amber-50 border-2 border-amber-300 p-3 text-center">
+          <div class="text-[11px] font-bold text-amber-900">房間 4 位數字代碼</div>
+          <div class="flex items-center justify-center gap-2 mt-1">
+            <span id="roomCodeDisplay" class="text-3xl font-black tracking-[0.25em] text-[#1C1917]">----</span>
+            <button onclick="copyRoomCode()" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-[11px] font-extrabold text-amber-950 active:scale-95">複製</button>
+          </div>
+          <div class="mt-2 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white border border-amber-200 text-xs font-black text-rose-700">
+            <span>⏳ 剩餘配對時間：</span>
+            <span id="countdownDisplay">03:00</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between text-[11px] font-black text-[#57534E] mb-1.5">
+            <span>目前席位（時間到不足 4 人將由 AI 補位）</span>
+            <span id="seatCountText">1 / 4</span>
+          </div>
+          <div id="seatListBox" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="startNowBtn" onclick="startMatchWithAI()" disabled class="flex-1 py-2.5 rounded-2xl bg-[#D6D3CD] text-white font-black text-xs transition cursor-not-allowed">至少需 2 人開局</button>
+          <button onclick="leaveRoom()" class="px-3.5 py-2.5 rounded-2xl bg-white border border-[#DEDAD0] text-xs font-extrabold text-[#57534E] active:scale-95">離開</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-[#F4F1EA] border border-[#DEDAD0] p-4 shadow-2xl">
+      <div class="flex items-center justify-between mb-2">
+        <div class="text-sm font-black text-[#1C1917]">📜 基本玩法簡介</div>
+        <button onclick="closeRulesPreview()" class="px-2.5 py-1 rounded-xl bg-white border border-[#DEDAD0] text-xs font-extrabold">關閉</button>
+      </div>
+      <div class="rounded-2xl bg-white border border-[#DEDAD0] p-3 text-xs text-[#44403C] space-y-2 leading-relaxed">
+        <p><strong>1. 接牌規則：</strong>手牌與桌面現牌符合「同四氣（寒/涼/平/溫/熱）」或「同十二經絡（表裡互通）」即可出牌。</p>
+        <p><strong>2. 七情藥對：</strong>湊齊相須（+1牌）、相使（免費棄1張）、相畏相殺（跳過／解毒）或同藥重劑（迴轉）可一次連出。</p>
+        <p><strong>3. 好友 4 人房：</strong>建立房間後 3 分鐘內讓朋友輸入 4 位代碼加入，倒數結束或房主提前開局時，不足 4 人將自動由 AI 醫家補位。</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBox" class="pointer-events-none fixed top-6 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-full bg-[#1C1917]/95 text-white text-xs font-extrabold shadow-lg opacity-0 transition-opacity duration-200"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, get, onValue, update, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBrzl-qjqIKktuZzA2kmr7L-dZlu50-9dY",
+      authDomain: "tcm-match.firebaseapp.com",
+      databaseURL: "https://tcm-match-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "tcm-match",
+      storageBucket: "tcm-match.firebasestorage.app",
+      messagingSenderId: "515830784402",
+      appId: "1:515830784402:web:4d81f3580294d62a18214b"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const AI_FILL_NAMES = ["張仲景", "孫思邈", "葉天士", "劉完素"];
+    let currentRoomCode = null;
+    let currentPlayerId = null;
+    let isHost = false;
+    let countdownTimer = null;
+    let roomRefListener = null;
+    let latestHumanCount = 0;
+
+    function showToast(msg) {
+      const box = document.getElementById("toastBox");
+      box.textContent = msg;
+      box.classList.remove("opacity-0");
+      clearTimeout(box._t);
+      box._t = setTimeout(() => box.classList.add("opacity-0"), 2200);
+    }
+
+    function showLobbyError(msg) {
+      const el = document.getElementById("lobbyErrorMsg");
+      if (!msg) {
+        el.classList.add("hidden");
+        el.textContent = "";
+      } else {
+        el.textContent = msg;
+        el.classList.remove("hidden");
+      }
+    }
+
+    function getMyId() {
+      let id = localStorage.getItem("tcm_player_uid");
+      if (!id) {
+        id = "p_" + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem("tcm_player_uid", id);
+      }
+      return id;
+    }
+
+    function getPlayerName() {
+      const input = document.getElementById("playerNameInput");
+      const val = (input.value || "").trim();
+      if (val) {
+        localStorage.setItem("tcm_player_name", val);
+        return val;
+      }
+      return "醫家" + Math.floor(10 + Math.random() * 89);
+    }
+
+    window.openSoloModal = () => document.getElementById("soloModal").classList.remove("hidden");
+    window.closeSoloModal = () => document.getElementById("soloModal").classList.add("hidden");
+    window.openMultiModal = () => {
+      showLobbyError("");
+      document.getElementById("multiModal").classList.remove("hidden");
+    };
+    window.closeMultiModal = () => document.getElementById("multiModal").classList.add("hidden");
+    window.openRulesPreview = () => document.getElementById("rulesModal").classList.remove("hidden");
+    window.closeRulesPreview = () => document.getElementById("rulesModal").classList.add("hidden");
+
+    window.startSoloGame = () => {
+      let diff = "easy";
+      try {
+        diff = localStorage.getItem("tcm_selected_difficulty") || "easy";
+      } catch (e) {}
+      window.location.href = `tcm_match.html?mode=solo&diff=${encodeURIComponent(diff)}`;
+    };
+
+    window.copyRoomCode = () => {
+      if (!currentRoomCode) return;
+      const ta = document.createElement("textarea");
+      ta.value = currentRoomCode;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast(`已複製房間代碼：${currentRoomCode}`);
+    };
+
+    function formatCountdown(msLeft) {
+      const totalSec = Math.max(0, Math.ceil(msLeft / 1000));
+      const m = String(Math.floor(totalSec / 60)).padStart(2, "0");
+      const s = String(totalSec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function renderSeats(playersObj) {
+      const list = Object.values(playersObj || {});
+      latestHumanCount = list.filter(p => p && !p.isAI).length;
+      const box = document.getElementById("seatListBox");
+      document.getElementById("seatCountText").textContent = `${list.length} / 4`;
+      const startBtn = document.getElementById("startNowBtn");
+      if (startBtn && isHost) {
+        if (latestHumanCount < 2) {
+          startBtn.disabled = true;
+          startBtn.textContent = "至少需 2 人開局";
+          startBtn.className = "flex-1 py-2.5 rounded-2xl bg-[#D6D3CD] text-white font-black text-xs transition cursor-not-allowed";
+        } else {
+          startBtn.disabled = false;
+          startBtn.textContent = latestHumanCount >= 4 ? "立即開局" : "立即開局（AI 補位）";
+          startBtn.className = "flex-1 py-2.5 rounded-2xl bg-emerald-700 text-white font-black text-xs active:scale-95 transition";
+        }
+      }
+      let html = "";
+      for (let i = 0; i < 4; i++) {
+        const p = list[i];
+        if (p) {
+          html += `
+            <div class="rounded-xl bg-white border-2 border-emerald-400 p-2 text-center">
+              <div class="text-xs font-black text-[#1C1917] truncate">${p.name}${p.isHost ? " 👑" : ""}</div>
+              <div class="text-[10px] font-bold text-emerald-700">${p.isAI ? "AI 補位" : "已就座"}</div>
+            </div>
+          `;
+        } else {
+          html += `
+            <div class="rounded-xl bg-[#FAF8F4] border border-dashed border-[#DEDAD0] p-2 text-center">
+              <div class="text-xs font-bold text-[#A8A29E]">等待中...</div>
+              <div class="text-[10px] text-[#A8A29E]">超時 AI 補位</div>
+            </div>
+          `;
+        }
+      }
+      box.innerHTML = html;
+    }
+
+    function enterWaitView(roomCode, expiresAt) {
+      currentRoomCode = roomCode;
+      document.getElementById("lobbyEntryView").classList.add("hidden");
+      document.getElementById("lobbyWaitView").classList.remove("hidden");
+      document.getElementById("roomCodeDisplay").textContent = roomCode;
+      document.getElementById("startNowBtn").classList.toggle("hidden", !isHost);
+
+      if (countdownTimer) clearInterval(countdownTimer);
+      countdownTimer = setInterval(() => {
+        const left = expiresAt - Date.now();
+        document.getElementById("countdownDisplay").textContent = formatCountdown(left);
+        if (left <= 0) {
+          clearInterval(countdownTimer);
+          if (isHost) {
+            if (latestHumanCount >= 2) {
+              window.startMatchWithAI();
+            } else {
+              showToast("至少需要 2 人玩家才能開始好友對戰，請邀請朋友或離開");
+            }
+          }
+        }
+      }, 250);
+
+      if (roomRefListener) off(roomRefListener);
+      roomRefListener = ref(db, `rooms/${roomCode}`);
+      onValue(roomRefListener, (snap) => {
+        const data = snap.val();
+        if (!data) return;
+        renderSeats(data.players);
+        if (data.status === "playing") {
+          clearInterval(countdownTimer);
+          showToast("對局開始！正在進入牌桌...");
+          setTimeout(() => {
+            window.location.href = `tcm_match.html?mode=multi&room=${encodeURIComponent(roomCode)}&uid=${encodeURIComponent(currentPlayerId)}`;
+          }, 500);
+        }
+      });
+    }
+
+    window.createRoom = async () => {
+      showLobbyError("");
+      currentPlayerId = getMyId();
+      const myName = getPlayerName();
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      const now = Date.now();
+      const expiresAt = now + 3 * 60 * 1000;
+      isHost = true;
+
+      const roomData = {
+        code,
+        hostId: currentPlayerId,
+        status: "waiting",
+        createdAt: now,
+        expiresAt,
+        players: {
+          [currentPlayerId]: { id: currentPlayerId, name: myName, isHost: true, isAI: false, joinedAt: now }
+        }
+      };
+
+      try {
+        await set(ref(db, `rooms/${code}`), roomData);
+        enterWaitView(code, expiresAt);
+      } catch (e) {
+        showLobbyError("建立房間失敗，請確認網路連線或 Firebase 規則。");
+      }
+    };
+
+    window.joinRoom = async () => {
+      showLobbyError("");
+      const code = (document.getElementById("joinCodeInput").value || "").trim();
+      if (!/^\d{4}$/.test(code)) {
+        showLobbyError("請輸入正確的 4 位數字代碼！");
+        return;
+      }
+      currentPlayerId = getMyId();
+      const myName = getPlayerName();
+
+      try {
+        const snap = await get(ref(db, `rooms/${code}`));
+        if (!snap.exists()) {
+          showLobbyError("找不到這個房間代碼，請確認是否輸入錯誤。");
+          return;
+        }
+        const data = snap.val();
+        if (data.status !== "waiting") {
+          showLobbyError("這個房間已經開始對局囉！");
+          return;
+        }
+        if (Date.now() > data.expiresAt) {
+          showLobbyError("此房間的 3 分鐘加入時間已結束。");
+          return;
+        }
+        const currentPlayers = Object.keys(data.players || {});
+        if (currentPlayers.length >= 4 && !data.players[currentPlayerId]) {
+          showLobbyError("房間已滿 4 人！");
+          return;
+        }
+        isHost = data.hostId === currentPlayerId;
+        await update(ref(db, `rooms/${code}/players`), {
+          [currentPlayerId]: { id: currentPlayerId, name: myName, isHost, isAI: false, joinedAt: Date.now() }
+        });
+        enterWaitView(code, data.expiresAt);
+      } catch (e) {
+        showLobbyError("加入房間失敗，請稍後再試。");
+      }
+    };
+
+    window.startMatchWithAI = async () => {
+      if (!currentRoomCode) return;
+      try {
+        const snap = await get(ref(db, `rooms/${currentRoomCode}`));
+        if (!snap.exists()) return;
+        const data = snap.val();
+        const players = Object.assign({}, data.players || {});
+        const humanCount = Object.values(players).filter(p => p && !p.isAI).length;
+        if (humanCount < 2) {
+          showToast("至少需要 2 人玩家才能開始好友對戰！");
+          return;
+        }
+        let count = Object.keys(players).length;
+        let aiIdx = 0;
+        while (count < 4) {
+          const aiId = `ai_${count + 1}`;
+          players[aiId] = {
+            id: aiId,
+            name: AI_FILL_NAMES[aiIdx % AI_FILL_NAMES.length],
+            isHost: false,
+            isAI: true,
+            joinedAt: Date.now()
+          };
+          aiIdx++;
+          count++;
+        }
+        await update(ref(db, `rooms/${currentRoomCode}`), {
+          players,
+          status: "playing"
+        });
+      } catch (e) {
+        showLobbyError("開局失敗，請再試一次。");
+      }
+    };
+
+    window.leaveRoom = () => {
+      clearInterval(countdownTimer);
+      if (roomRefListener) off(roomRefListener);
+      currentRoomCode = null;
+      isHost = false;
+      document.getElementById("lobbyWaitView").classList.add("hidden");
+      document.getElementById("lobbyEntryView").classList.remove("hidden");
+    };
+
+    try {
+      const score = Number(localStorage.getItem("tcm_match_pair_career_score_v1") || "0") || 0;
+      document.getElementById("careerScoreText").textContent = `${score} 分`;
+      const savedName = localStorage.getItem("tcm_player_name");
+      if (savedName) document.getElementById("playerNameInput").value = savedName;
+    } catch (e) {}
+  </script>
+</body>
+</html>
