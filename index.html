@@ -114,6 +114,11 @@
             <span id="roomCodeDisplay" class="text-3xl font-black tracking-[0.25em] text-[#1C1917]">----</span>
             <button onclick="copyRoomCode()" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-[11px] font-extrabold text-amber-950 active:scale-95">複製</button>
           </div>
+          <!-- 朋友掃描 QR Code 直接加入房間 -->
+          <div class="mt-2.5 flex flex-col items-center">
+            <img id="roomQrImg" src="" alt="掃碼加入房間 QR Code" class="w-28 h-28 rounded-xl bg-white p-1.5 border border-amber-200 shadow-sm" />
+            <div class="text-[10px] font-bold text-amber-900/80 mt-1">📱 朋友掃碼即可直接入座</div>
+          </div>
           <div class="mt-2 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white border border-amber-200 text-xs font-black text-rose-700">
             <span>⏳ 剩餘配對時間：</span>
             <span id="countdownDisplay">03:00</span>
@@ -307,6 +312,13 @@
       document.getElementById("roomCodeDisplay").textContent = roomCode;
       document.getElementById("startNowBtn").classList.toggle("hidden", !isHost);
 
+      // 產生帶入 ?join=房間代碼 的 QR Code
+      const qrImg = document.getElementById("roomQrImg");
+      if (qrImg) {
+        const joinUrl = `${window.location.origin}${window.location.pathname}?join=${encodeURIComponent(roomCode)}`;
+        qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=4&data=${encodeURIComponent(joinUrl)}`;
+      }
+
       if (countdownTimer) clearInterval(countdownTimer);
       countdownTimer = setInterval(() => {
         const left = expiresAt - Date.now();
@@ -456,6 +468,15 @@
       document.getElementById("careerScoreText").textContent = `${score} 分`;
       const savedName = localStorage.getItem("tcm_player_name");
       if (savedName) document.getElementById("playerNameInput").value = savedName;
+
+      // 偵測掃碼網址參數 ?join=XXXX，自動打開視窗並加入房間
+      const urlParams = new URLSearchParams(window.location.search);
+      const joinCodeParam = (urlParams.get("join") || "").trim();
+      if (/^\d{4}$/.test(joinCodeParam)) {
+        window.openMultiModal();
+        document.getElementById("joinCodeInput").value = joinCodeParam;
+        window.joinRoom();
+      }
     } catch (e) {}
   </script>
 </body>
